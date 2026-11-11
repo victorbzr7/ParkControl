@@ -1,0 +1,6 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {openStay,assignSpot,closeStay,charge,validPlate}=require('../src/core');
+const db=()=>({settings:{capacity:10,firstHour:10,extraHour:5},stays:[]});
+test('aceita placas antigas e Mercosul',()=>{assert.equal(validPlate('ABC1234'),true);assert.equal(validPlate('ABC1D23'),true);assert.equal(validPlate('XX123'),false);});
+test('entrada emite ticket e evita duplicidade',()=>{const d=db();const s=openStay(d,{plate:'abc1d23'},new Date('2026-11-11T10:00:00Z'));assert.ok(s.ticket);assert.equal(s.plate,'ABC1D23');assert.throws(()=>openStay(d,{plate:'ABC1D23'}),/já possui/);});
+test('vaga não pode ser ocupada duas vezes',()=>{const d=db();const a=openStay(d,{plate:'ABC1234'});const b=openStay(d,{plate:'XYZ9A88'});assignSpot(d,a.id,'B-047');assert.throws(()=>assignSpot(d,b.id,'B-047'),/ocupada/);});
+test('cálculo por horas iniciadas e saída',()=>{const d=db();const s=openStay(d,{plate:'ABC1234'},new Date('2026-11-11T08:00:00Z'));const out=closeStay(d,s.id,new Date('2026-11-11T11:35:00Z'));assert.equal(out.amount,25);assert.equal(charge('2026-11-11T08:00:00Z','2026-11-11T08:59:00Z'),10);assert.throws(()=>closeStay(d,s.id),/não encontrada/);});
