@@ -1,4 +1,20 @@
-node_modules/
-data/
 .env
 .DS_Store
+
+# Java / Maven
+target/
+*.class
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Credenciais locais do banco (gerado por scripts/setup-db.ps1)
+config/db.properties
+
+# Log da aplicação
+logs/

@@ -2,9 +2,9 @@ name: Testes do ParkControl
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'feature/**']
   workflow_dispatch:
 
 permissions:
@@ -16,25 +16,50 @@ concurrency:
 
 jobs:
   tests:
-    name: Node.js ${{ matrix.node }}
+    name: Java 17 + MySQL 8.4
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        node: ['20', '22']
+    timeout-minutes: 15
+
+    # Banco descartável, só para os testes de integração (sge_test).
+    # As senhas abaixo valem apenas dentro deste contêiner temporário.
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root-ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot-ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      SGE_DB_TEST_URL: jdbc:mysql://127.0.0.1:3306/sge_test
+      SGE_DB_USUARIO: sge_app
+      SGE_DB_SENHA: sge-app-ci
+
     steps:
-      - name: Obter codigo
-        uses: actions/checkout@v4
-      - name: Instalar Node.js
-        uses: actions/setup-node@v4
+      - name: Obter código
+        uses: actions/checkout@v5
+
+      - name: Instalar JDK 17 (Temurin)
+        uses: actions/setup-java@v5
         with:
-          node-version: ${{ matrix.node }}
-      - name: Verificar sintaxe JavaScript
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Criar banco de teste e usuário com privilégios mínimos
         run: |
-          node --check src/core.js
-          node --check src/server.js
-          node --check public/app.js
-          node --check test/core.test.js
-      - name: Executar testes
-        run: npm test
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot-ci <<'SQL'
+          CREATE DATABASE sge_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+          CREATE USER 'sge_app'@'%' IDENTIFIED BY 'sge-app-ci';
+          GRANT SELECT, INSERT, UPDATE, DELETE ON sge_test.* TO 'sge_app'@'%';
+          SQL
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot-ci sge_test < sql/schema.sql
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot-ci -e "SHOW TABLES" sge_test
+
+      - name: Compilar e testar (unitários + integração)
+        run: ./mvnw -B verify
