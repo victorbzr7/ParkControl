@@ -3,7 +3,8 @@ package com.parkcontrol.sge.dao.jdbc;
 import com.parkcontrol.sge.dao.PersistenciaException;
 
 import java.io.IOException;
-import java.io.InputStream;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -28,6 +29,7 @@ public final class ConfiguracaoBanco {
     private final String url;
     private final String usuario;
     private final String senha;
+    private String origem = "informada no código";
 
     public ConfiguracaoBanco(String url, String usuario, String senha) {
         this.url = exigir(url, "url");
@@ -46,29 +48,44 @@ public final class ConfiguracaoBanco {
     }
 
     static ConfiguracaoBanco carregar(String chaveUrl, String variavelUrl, Map<String, String> ambiente) {
-        Properties arquivo = lerArquivo();
-        String url = primeiro(ambiente.get(variavelUrl), arquivo.getProperty(chaveUrl));
+        Path caminho = caminhoArquivo().toAbsolutePath();
+        boolean arquivoExiste = Files.isRegularFile(caminho);
+        Properties arquivo = arquivoExiste ? lerArquivo(caminho) : new Properties();
+        String urlAmbiente = primeiro(ambiente.get(variavelUrl), null);
+        String url = primeiro(urlAmbiente, arquivo.getProperty(chaveUrl));
         String usuario = primeiro(ambiente.get("SGE_DB_USUARIO"), arquivo.getProperty("db.usuario"));
         String senha = primeiro(ambiente.get("SGE_DB_SENHA"), arquivo.getProperty("db.senha"));
         if (url == null || usuario == null) {
-            throw new PersistenciaException("Configuração do banco não encontrada. Rode scripts/setup-db.ps1 "
-                    + "ou defina " + variavelUrl + ", SGE_DB_USUARIO e SGE_DB_SENHA "
-                    + "(arquivo procurado: " + caminhoArquivo().toAbsolutePath() + ").");
+            String motivo = arquivoExiste
+                    ? "o arquivo " + caminho + " não tem as chaves " + chaveUrl + " e db.usuario"
+                    : "o arquivo " + caminho + " não existe (o programa foi iniciado fora da raiz do projeto, "
+                    + "ou scripts/setup-db.ps1 ainda não foi executado)";
+            throw new PersistenciaException("Configuração do banco não encontrada: " + motivo
+                    + ". Alternativa: defina as variáveis " + variavelUrl + ", SGE_DB_USUARIO e SGE_DB_SENHA.");
         }
-        return new ConfiguracaoBanco(url, usuario, senha);
+        ConfiguracaoBanco configuracao = new ConfiguracaoBanco(url, usuario, senha);
+        configuracao.origem = urlAmbiente != null ? "variável de ambiente " + variavelUrl : "arquivo " + caminho;
+        return configuracao;
     }
 
-    private static Properties lerArquivo() {
+    /** Lê o arquivo em UTF-8, ignorando um eventual BOM (comum quando editado no Bloco de Notas). */
+    private static Properties lerArquivo(Path caminho) {
         Properties props = new Properties();
-        Path caminho = caminhoArquivo();
-        if (Files.isRegularFile(caminho)) {
-            try (InputStream in = Files.newInputStream(caminho)) {
-                props.load(in);
-            } catch (IOException e) {
-                throw new PersistenciaException("Não foi possível ler " + caminho.toAbsolutePath(), e);
+        try {
+            String texto = Files.readString(caminho, StandardCharsets.UTF_8);
+            if (texto.startsWith("﻿")) {
+                texto = texto.substring(1);
             }
+            props.load(new StringReader(texto));
+        } catch (IOException e) {
+            throw new PersistenciaException("Não foi possível ler " + caminho + " (verifique se é texto UTF-8).", e);
         }
         return props;
+    }
+
+    /** De onde veio a configuração (arquivo ou variável de ambiente), para diagnóstico. */
+    public String getOrigem() {
+        return origem;
     }
 
     private static Path caminhoArquivo() {

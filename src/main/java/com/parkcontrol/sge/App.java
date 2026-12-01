@@ -8,22 +8,29 @@ import com.parkcontrol.sge.dao.jdbc.EstadiaDaoJdbc;
 import com.parkcontrol.sge.dao.jdbc.FabricaConexao;
 import com.parkcontrol.sge.dao.jdbc.GerenciadorTransacaoJdbc;
 import com.parkcontrol.sge.dao.jdbc.VeiculoDaoJdbc;
+import com.parkcontrol.sge.model.Administrador;
 import com.parkcontrol.sge.service.AutenticacaoService;
 import com.parkcontrol.sge.service.MovimentacaoService;
 import com.parkcontrol.sge.service.Sessao;
 import com.parkcontrol.sge.view.ContextoAplicacao;
-import com.parkcontrol.sge.view.ExecutorUi;
 import com.parkcontrol.sge.view.TelaPrincipal;
 
-import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
+import java.awt.GraphicsEnvironment;
+import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Path;
+import java.sql.Connection;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
  * Ponto de entrada da aplicação desktop (Swing). Monta as camadas
  * DAO → Service → View (seção 10 da especificação) e pede o login.
+ *
+ * <p>Cada etapa da inicialização é anunciada no terminal; qualquer falha é
+ * mostrada no terminal, em {@code logs/parkcontrol.log} e em um diálogo, e o
+ * programa termina com código 1 (ver {@link Diagnostico}).</p>
  */
 public final class App {
 
@@ -33,35 +40,80 @@ public final class App {
     }
 
     public static void main(String[] args) {
-        Thread.setDefaultUncaughtExceptionHandler((t, e) -> LOG.log(Level.SEVERE, "Erro não tratado em " + t.getName(), e));
-        SwingUtilities.invokeLater(App::iniciar);
+        Diagnostico.configurarLog();
+        Diagnostico.info("Iniciando ParkControl SGE (Java " + System.getProperty("java.version") + ")");
+        Diagnostico.info("Diretório de trabalho: " + Path.of("").toAbsolutePath());
+        if (Diagnostico.getArquivoLog() != null) {
+            Diagnostico.info("Log: " + Diagnostico.getArquivoLog());
+        }
+        if (GraphicsEnvironment.isHeadless()) {
+            LOG.severe("Sem ambiente gráfico (java.awt.headless=true ou sessão sem tela). "
+                    + "Rode em uma sessão do Windows com área de trabalho e sem -Djava.awt.headless=true.");
+            System.exit(Diagnostico.SAIDA_SEM_INTERFACE);
+        }
+        Thread.setDefaultUncaughtExceptionHandler(Diagnostico::erroNaoTratado);
+        try {
+            SwingUtilities.invokeAndWait(App::iniciar);
+        } catch (InvocationTargetException e) {
+            Diagnostico.falhaFatal("iniciar a interface", e.getCause() != null ? e.getCause() : e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            Diagnostico.falhaFatal("iniciar a interface", e);
+        }
     }
 
+    /** Roda na thread da interface. Nenhuma exceção escapa daqui sem ser mostrada. */
     private static void iniciar() {
+        aplicarAparencia();
+        String etapa = "ler a configuração do banco";
+        try {
+            ConfiguracaoBanco configuracao = ConfiguracaoBanco.daAplicacao();
+            Diagnostico.info("Banco: " + configuracao.getUrl() + " (usuário " + configuracao.getUsuario()
+                    + "; " + configuracao.getOrigem() + ")");
+
+            etapa = "conectar ao banco de dados";
+            testarConexao(configuracao);
+            Diagnostico.info("Conexão com o banco OK.");
+
+            etapa = "montar os serviços";
+            ContextoAplicacao contexto = montarContexto(configuracao);
+
+            etapa = "criar a janela principal";
+            TelaPrincipal principal = new TelaPrincipal(contexto);
+
+            etapa = "exibir a tela de login";
+            Diagnostico.info("Aguardando login...");
+            if (!principal.autenticar()) {
+                Diagnostico.info("Login cancelado pelo usuário. Encerrando (código 0).");
+                System.exit(0);
+                return;
+            }
+
+            etapa = "abrir a janela principal";
+            principal.setVisible(true);
+            principal.abrirMovimentacao();
+            Administrador admin = contexto.getSessao().exigirAdministrador();
+            Diagnostico.info("Janela principal aberta. Administrador: " + admin.getLogin() + ".");
+        } catch (Throwable t) {
+            Diagnostico.falhaFatal(etapa, t);
+        }
+    }
+
+    private static void aplicarAparencia() {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException e) {
-            LOG.log(Level.FINE, "Look and feel do sistema indisponível; usando o padrão", e);
+        } catch (Exception e) {
+            LOG.log(Level.WARNING, "Aparência do sistema indisponível; usando a padrão do Java.", e);
         }
+    }
 
-        ContextoAplicacao contexto;
-        try {
-            contexto = montarContexto(ConfiguracaoBanco.daAplicacao());
-        } catch (RuntimeException e) {
-            LOG.log(Level.SEVERE, "Falha ao iniciar", e);
-            JOptionPane.showMessageDialog(null, ExecutorUi.mensagem(e), "ParkControl - erro ao iniciar",
-                    JOptionPane.ERROR_MESSAGE);
-            System.exit(1);
-            return;
+    /** Falha cedo, com mensagem clara, se o MySQL estiver parado ou as credenciais estiverem erradas. */
+    private static void testarConexao(ConfiguracaoBanco configuracao) throws Exception {
+        try (Connection c = new FabricaConexao(configuracao).abrir()) {
+            if (!c.isValid(5)) {
+                throw new IllegalStateException("O banco não respondeu.");
+            }
         }
-
-        TelaPrincipal principal = new TelaPrincipal(contexto);
-        if (!principal.autenticar()) {
-            System.exit(0);
-            return;
-        }
-        principal.setVisible(true);
-        principal.abrirMovimentacao();
     }
 
     /** Liga as implementações JDBC aos services. Público para reuso em testes e ferramentas. */

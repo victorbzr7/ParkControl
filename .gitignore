@@ -17,3 +17,6 @@ target/
 
 # Credenciais locais do banco (gerado por scripts/setup-db.ps1)
 config/db.properties
+
+# Log da aplicação
+logs/

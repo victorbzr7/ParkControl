@@ -75,6 +75,23 @@ java -jar target\parkcontrol-sge.jar
 Entre com `admin` / `admin123`. Pela IDE, rode a classe `com.parkcontrol.sge.App`
 com o diretório de trabalho na raiz do projeto.
 
+### Se a aplicação não abrir
+
+O terminal mostra cada etapa (`[ParkControl] Banco: ...`, `Conexão com o banco OK.`,
+`Aguardando login...`). Qualquer erro aparece no terminal, em um diálogo e, com a
+stack trace completa, em `logs\parkcontrol.log` (na pasta de onde o programa foi
+iniciado). Código de saída (`echo $LASTEXITCODE`):
+
+| Código | Significado |
+|---|---|
+| 0 | Encerrado pelo usuário (inclusive login cancelado; o terminal avisa) |
+| 1 | Erro ao iniciar: configuração, conexão com o MySQL ou erro inesperado |
+| 2 | Sem ambiente gráfico (ex.: `-Djava.awt.headless=true`) |
+
+Causas comuns: rodar fora da raiz do projeto (`config\db.properties` não encontrado),
+MySQL parado (`Get-Service MySQL84`) ou senha do `sge_app` diferente da do banco
+(rode `scripts\setup-db.ps1 -Recriar` ou corrija `config\db.properties`).
+
 ### Adicionar o seu módulo ao menu
 
 1. Crie um `JPanel` em `view/` que receba o `ContextoAplicacao` (ele traz a `Sessao`
