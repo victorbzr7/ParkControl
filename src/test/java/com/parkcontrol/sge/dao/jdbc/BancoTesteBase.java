@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
  * testes: {@code mvnw test -DexcludedGroups=integracao}.
  */
 @Tag("integracao")
-abstract class BancoTesteBase {
+public abstract class BancoTesteBase {
 
     private static final Pattern NOME_BANCO = Pattern.compile("jdbc:mysql://[^/]+/([^?;]+)");
 
@@ -36,7 +36,7 @@ abstract class BancoTesteBase {
     private final AtomicInteger sequencia = new AtomicInteger();
 
     @BeforeAll
-    static void configurarBanco() {
+    protected static void configurarBanco() {
         ConfiguracaoBanco configuracao = ConfiguracaoBanco.deTeste();
         Matcher m = NOME_BANCO.matcher(configuracao.getUrl());
         if (!m.find() || !m.group(1).endsWith("_test")) {
@@ -47,7 +47,7 @@ abstract class BancoTesteBase {
     }
 
     @BeforeEach
-    void abrirConexaoELimpar() throws SQLException {
+    protected void abrirConexaoELimpar() throws SQLException {
         conexao = fabrica.abrir();
         try (Statement st = conexao.createStatement()) {
             st.executeUpdate("DELETE FROM estadia");
@@ -61,7 +61,7 @@ abstract class BancoTesteBase {
     }
 
     @AfterEach
-    void fecharConexao() throws SQLException {
+    protected void fecharConexao() throws SQLException {
         if (conexao != null) {
             conexao.close();
         }
