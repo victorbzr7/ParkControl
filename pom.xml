@@ -17,9 +17,10 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <mysql-connector.version>26.10.0</mysql-connector.version>
     <junit.version>5.14.5</junit.version>
+    <flatlaf.version>3.8</flatlaf.version>
   </properties>
 
-  <!-- Dependências permitidas no projeto: apenas o driver JDBC do MySQL e o JUnit 5. -->
+  <!-- Dependências permitidas no projeto: driver JDBC do MySQL, FlatLaf (aparência) e JUnit 5. -->
   <dependencies>
     <dependency>
       <groupId>com.mysql</groupId>
@@ -32,6 +33,12 @@
           <artifactId>protobuf-java</artifactId>
         </exclusion>
       </exclusions>
+    </dependency>
+    <!-- Aparência da interface Swing (somente o núcleo; sem flatlaf-extras). -->
+    <dependency>
+      <groupId>com.formdev</groupId>
+      <artifactId>flatlaf</artifactId>
+      <version>${flatlaf.version}</version>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>

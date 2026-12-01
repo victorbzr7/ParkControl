@@ -14,14 +14,13 @@ import com.parkcontrol.sge.service.MovimentacaoService;
 import com.parkcontrol.sge.service.Sessao;
 import com.parkcontrol.sge.view.ContextoAplicacao;
 import com.parkcontrol.sge.view.TelaPrincipal;
+import com.parkcontrol.sge.view.Tema;
 
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.awt.GraphicsEnvironment;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Path;
 import java.sql.Connection;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -51,6 +50,7 @@ public final class App {
                     + "Rode em uma sessão do Windows com área de trabalho e sem -Djava.awt.headless=true.");
             System.exit(Diagnostico.SAIDA_SEM_INTERFACE);
         }
+        Tema.aplicar(); // aparência (FlatLaf + paleta do ParkControl): único ponto onde o tema é definido
         Thread.setDefaultUncaughtExceptionHandler(Diagnostico::erroNaoTratado);
         try {
             SwingUtilities.invokeAndWait(App::iniciar);
@@ -64,7 +64,6 @@ public final class App {
 
     /** Roda na thread da interface. Nenhuma exceção escapa daqui sem ser mostrada. */
     private static void iniciar() {
-        aplicarAparencia();
         String etapa = "ler a configuração do banco";
         try {
             ConfiguracaoBanco configuracao = ConfiguracaoBanco.daAplicacao();
@@ -96,14 +95,6 @@ public final class App {
             Diagnostico.info("Janela principal aberta. Administrador: " + admin.getLogin() + ".");
         } catch (Throwable t) {
             Diagnostico.falhaFatal(etapa, t);
-        }
-    }
-
-    private static void aplicarAparencia() {
-        try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception e) {
-            LOG.log(Level.WARNING, "Aparência do sistema indisponível; usando a padrão do Java.", e);
         }
     }
 

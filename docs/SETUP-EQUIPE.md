@@ -104,6 +104,15 @@ MySQL parado (`Get-Service MySQL84`) ou senha do `sge_app` diferente da do banco
    ```
 3. Rode as operações de banco com `ExecutorUi.executar(...)`: a tela não congela e as
    exceções viram mensagens amigáveis (`RegraNegocioException` → aviso; erro de banco → erro).
+4. **Visual: use a classe `view/Tema`, não cores nem fontes soltas** (nada de
+   `new Color(...)`/`new Font(...)` nas telas). O tema (FlatLaf claro com a paleta do
+   ParkControl) já é aplicado uma vez no `App.main`; não chame `UIManager.setLookAndFeel`.
+   - Cores: `Tema.FUNDO` (fundo da tela), `Tema.CARD`, `Tema.BORDA`, `Tema.DESTAQUE`,
+     `Tema.TEXTO`, `Tema.TEXTO_SECUNDARIO`, `Tema.SUCESSO`, `Tema.ERRO`.
+   - Fábricas: `Tema.criarCard(layout)`, `Tema.criarBotaoPrimario("Salvar")`,
+     `Tema.criarBotaoSecundario("Cancelar")`, `Tema.criarTitulo(...)`,
+     `Tema.criarTituloPagina(...)`, `Tema.criarTextoSecundario(...)`, `Tema.criarRotuloCampo(...)`.
+   - Modelo de tela: `PainelMovimentacao` (fundo `Tema.FUNDO`, cards brancos, tabela zebrada).
 
 ## 6. Onde está cada coisa
 
@@ -119,6 +128,7 @@ Pacote base: `src/main/java/com/parkcontrol/sge/`
 | Validador de CPF | `util/ValidadorCpf` | `isValido`, `normalizar` (11 dígitos para gravar), `formatar`, `gerar` |
 | Validador de placa | `util/ValidadorPlaca` | `isValida`, `normalizar` (`abc-1d23` → `ABC1D23`) |
 | Hash de senha | `util/HashSenha` | Ao cadastrar admin: `admin.setSenhaHash(HashSenha.gerar(campoSenha.getPassword()))`; para trocar: `administradorDao.atualizarSenha(c, id, HashSenha.gerar(...))` |
+| Visual (cores, fontes, cards, botões) | `view/Tema` | Única fonte de cores e fontes das telas; usa o FlatLaf (`com.formdev:flatlaf`) |
 | Admin logado | `service/Sessao` | Instância única criada na inicialização e passada às telas: `sessao.exigirAdministrador()` devolve o admin logado (sem o hash) ou lança `RegraNegocioException` se ninguém estiver logado |
 
 Exemplo de uso de um DAO:

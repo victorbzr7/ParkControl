@@ -2,7 +2,6 @@ package com.parkcontrol.sge.view;
 
 import com.parkcontrol.sge.model.Administrador;
 
-import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -12,11 +11,12 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
+import javax.swing.border.EmptyBorder;
 import javax.swing.WindowConstants;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
-import java.awt.Font;
+import java.awt.GridBagLayout;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.HashMap;
@@ -44,19 +44,21 @@ public class TelaPrincipal extends JFrame {
     private final JPanel area = new JPanel(cartoes);
     private final Map<String, JComponent> modulosAbertos = new HashMap<>();
     private final JLabel rotuloAdmin = new JLabel(" ");
-    private final JLabel rotuloModulo = new JLabel(" ");
+    private final JLabel rotuloAdminDetalhe = new JLabel(" ");
 
     public TelaPrincipal(ContextoAplicacao contexto) {
         super(TITULO);
         this.contexto = contexto;
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(980, 560));
+        setMinimumSize(new Dimension(1100, 700));
         setJMenuBar(montarMenu());
+        area.setBackground(Tema.FUNDO);
         area.add(montarInicio(), CARTAO_INICIO);
+        getContentPane().setBackground(Tema.FUNDO);
+        getContentPane().add(montarCabecalho(), BorderLayout.NORTH);
         getContentPane().add(area, BorderLayout.CENTER);
-        getContentPane().add(montarBarraStatus(), BorderLayout.SOUTH);
         pack();
-        setSize(1180, 680);
+        setSize(1240, 820);
         setLocationRelativeTo(null);
     }
 
@@ -95,6 +97,7 @@ public class TelaPrincipal extends JFrame {
     private static JMenu menu(String nome, int mnemonico) {
         JMenu menu = new JMenu(nome);
         menu.setMnemonic(mnemonico);
+        Tema.estilizarMenuCabecalho(menu);
         return menu;
     }
 
@@ -120,26 +123,49 @@ public class TelaPrincipal extends JFrame {
 
     // ------------------------------------------------------------------ conteúdo
 
+    /** Tela exibida quando nenhum módulo está aberto. */
     private JComponent montarInicio() {
-        JPanel inicio = new JPanel(new BorderLayout());
-        JLabel texto = new JLabel("<html><div style='text-align:center'>"
-                + "<h2>ParkControl - SGE</h2>"
-                + "Use o menu <b>Movimentação</b> (Ctrl+M) para registrar entradas e saídas.<br><br>"
-                + "Cadastros e relatórios estão em desenvolvimento."
-                + "</div></html>", SwingConstants.CENTER);
-        inicio.add(texto, BorderLayout.CENTER);
+        JPanel inicio = new JPanel(new GridBagLayout());
+        inicio.setBackground(Tema.FUNDO);
+        JPanel card = Tema.criarCard(new BorderLayout(0, 8));
+        card.setBorder(new EmptyBorder(28, 36, 28, 36));
+        card.add(Tema.criarTitulo("Bem-vindo ao ParkControl"), BorderLayout.NORTH);
+        card.add(Tema.criarTextoSecundario("<html>Use o menu <b>Movimentação</b> (Ctrl+M) para registrar entradas e saídas."
+                + "<br>Cadastros e relatórios estão em desenvolvimento.</html>"), BorderLayout.CENTER);
+        inicio.add(card);
         return inicio;
     }
 
-    private JComponent montarBarraStatus() {
-        JPanel barra = new JPanel(new BorderLayout());
-        barra.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, barra.getBackground().darker()),
-                BorderFactory.createEmptyBorder(4, 10, 4, 10)));
-        rotuloAdmin.setFont(rotuloAdmin.getFont().deriveFont(Font.PLAIN));
-        barra.add(rotuloAdmin, BorderLayout.WEST);
-        barra.add(rotuloModulo, BorderLayout.EAST);
-        return barra;
+    /** Faixa escura com a marca e o administrador logado. */
+    private JComponent montarCabecalho() {
+        JPanel cabecalho = new JPanel(new BorderLayout());
+        cabecalho.setBackground(Tema.CABECALHO);
+        cabecalho.setBorder(new EmptyBorder(14, 28, 14, 22));
+
+        JPanel marca = new JPanel(new BorderLayout(10, 0));
+        marca.setOpaque(false);
+        marca.add(Tema.criarMarca(Tema.FONTE_MARCA, Tema.CABECALHO_TEXTO), BorderLayout.WEST);
+        JLabel sistema = new JLabel("Sistema de Gerenciamento de Estacionamento");
+        sistema.setFont(Tema.FONTE_PEQUENA);
+        sistema.setForeground(Tema.CABECALHO_TEXTO_SECUNDARIO);
+        marca.add(sistema, BorderLayout.CENTER);
+        cabecalho.add(marca, BorderLayout.WEST);
+
+        JPanel admin = new JPanel(new BorderLayout(0, 2));
+        admin.setOpaque(false);
+        rotuloAdmin.setFont(Tema.FONTE_NEGRITO);
+        rotuloAdmin.setForeground(Tema.CABECALHO_TEXTO);
+        rotuloAdmin.setHorizontalAlignment(SwingConstants.RIGHT);
+        // folga à direita, dentro do rótulo: o negrito alinhado à direita nunca é cortado
+        rotuloAdmin.setBorder(new EmptyBorder(0, 0, 0, 6));
+        rotuloAdminDetalhe.setBorder(new EmptyBorder(0, 0, 0, 6));
+        rotuloAdminDetalhe.setFont(Tema.FONTE_PEQUENA);
+        rotuloAdminDetalhe.setForeground(Tema.CABECALHO_TEXTO_SECUNDARIO);
+        rotuloAdminDetalhe.setHorizontalAlignment(SwingConstants.RIGHT);
+        admin.add(rotuloAdmin, BorderLayout.NORTH);
+        admin.add(rotuloAdminDetalhe, BorderLayout.SOUTH);
+        cabecalho.add(admin, BorderLayout.EAST);
+        return cabecalho;
     }
 
     /**
@@ -154,7 +180,6 @@ public class TelaPrincipal extends JFrame {
             return painel;
         });
         cartoes.show(area, chave);
-        rotuloModulo.setText(titulo);
         setTitle(TITULO + " - " + titulo);
     }
 
@@ -178,13 +203,15 @@ public class TelaPrincipal extends JFrame {
     }
 
     private void atualizarAdmin(Administrador admin) {
-        rotuloAdmin.setText("Administrador: " + admin.getNome() + " (" + admin.getLogin() + ")");
+        rotuloAdmin.setText(admin.getNome());
+        rotuloAdminDetalhe.setText("Administrador logado \u00B7 " + admin.getLogin());
     }
 
     private void trocarUsuario() {
         contexto.getAutenticacao().sair();
         fecharModulos();
         rotuloAdmin.setText(" ");
+        rotuloAdminDetalhe.setText(" ");
         if (autenticar()) {
             abrirMovimentacao();
         } else {
@@ -198,7 +225,6 @@ public class TelaPrincipal extends JFrame {
         }
         modulosAbertos.clear();
         cartoes.show(area, CARTAO_INICIO);
-        rotuloModulo.setText(" ");
         setTitle(TITULO);
         area.revalidate();
         area.repaint();

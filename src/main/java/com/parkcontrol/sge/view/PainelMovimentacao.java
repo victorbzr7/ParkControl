@@ -8,7 +8,6 @@ import com.parkcontrol.sge.service.Ocupacao;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -23,8 +22,11 @@ import javax.swing.ListSelectionModel;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
@@ -43,30 +45,30 @@ public class PainelMovimentacao extends JPanel {
 
     private static final long serialVersionUID = 1L;
     private static final int ATUALIZACAO_MS = 30_000;
-    private static final Color COR_SUCESSO = new Color(0x1B6E20);
-    private static final Color COR_ERRO = new Color(0xB3261E);
 
     private final transient MovimentacaoService movimentacao;
 
     private final JTextField campoPlaca = new JTextField(9);
-    private final JButton botaoEntrada = new JButton("Registrar entrada");
-    private final JButton botaoSaida = new JButton("Registrar saída");
-    private final JButton botaoSaidaSelecionado = new JButton("Registrar saída do selecionado");
-    private final JButton botaoAtualizar = new JButton("Atualizar (F5)");
-    private final JLabel rotuloOcupacao = new JLabel(" ");
-    private final JLabel rotuloLista = new JLabel("Veículos estacionados");
+    private final JButton botaoEntrada = Tema.criarBotaoPrimario("Registrar entrada");
+    private final JButton botaoSaida = Tema.criarBotaoSecundario("Registrar saída");
+    private final JButton botaoSaidaSelecionado = Tema.criarBotaoSecundario("Registrar saída do selecionado");
+    private final JButton botaoAtualizar = Tema.criarBotaoSecundario("Atualizar (F5)");
+    private final Indicador indicadorCapacidade = new Indicador("Capacidade total");
+    private final Indicador indicadorOcupadas = new Indicador("Vagas ocupadas");
+    private final Indicador indicadorLivres = new Indicador("Vagas livres");
+    private final JLabel rotuloLista = Tema.criarTitulo("Veículos estacionados");
     private final JLabel rotuloStatus = new JLabel(" ");
     private final EstadiasTableModel modelo = new EstadiasTableModel();
     private final JTable tabela = new JTable(modelo);
     private final Timer temporizador;
 
     public PainelMovimentacao(MovimentacaoService movimentacao) {
-        super(new BorderLayout(0, 10));
+        super(new BorderLayout(0, 16));
         this.movimentacao = movimentacao;
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setBackground(Tema.FUNDO);
+        setBorder(BorderFactory.createEmptyBorder(22, 28, 22, 28));
         add(montarTopo(), BorderLayout.NORTH);
         add(montarLista(), BorderLayout.CENTER);
-        add(montarRodape(), BorderLayout.SOUTH);
         configurarAcoes();
         temporizador = new Timer(ATUALIZACAO_MS, e -> atualizar(false));
     }
@@ -88,59 +90,134 @@ public class PainelMovimentacao extends JPanel {
 
     // ------------------------------------------------------------------ montagem
 
+    /** Título da tela, cards de ocupação e painel de entrada/saída. */
     private JComponent montarTopo() {
-        JPanel topo = new JPanel(new BorderLayout());
+        JPanel topo = new JPanel();
+        topo.setOpaque(false);
+        topo.setLayout(new BoxLayout(topo, BoxLayout.Y_AXIS));
+        topo.add(alinhado(montarCabecalho()));
+        topo.add(espaco(16));
+        topo.add(alinhado(montarIndicadores()));
+        topo.add(espaco(16));
+        topo.add(alinhado(montarOperacao()));
+        return topo;
+    }
 
-        JPanel operacao = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        JLabel rotuloPlaca = new JLabel("Placa:");
+    private JComponent montarCabecalho() {
+        JPanel cabecalho = new JPanel(new BorderLayout());
+        cabecalho.setOpaque(false);
+        JPanel textos = new JPanel();
+        textos.setOpaque(false);
+        textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
+        textos.add(alinhado(Tema.criarRotuloSecao("Controle de movimentação")));
+        textos.add(espaco(4));
+        textos.add(alinhado(Tema.criarTituloPagina("Entrada e saída de veículos")));
+        textos.add(espaco(2));
+        textos.add(alinhado(Tema.criarTextoSecundario(
+                "Registre entradas e saídas pela placa e acompanhe os veículos no pátio.")));
+        cabecalho.add(textos, BorderLayout.CENTER);
+        JPanel direita = new JPanel(new GridBagLayout()); // centraliza o botão na vertical
+        direita.setOpaque(false);
+        direita.add(botaoAtualizar);
+        cabecalho.add(direita, BorderLayout.EAST);
+        return cabecalho;
+    }
+
+    private JComponent montarIndicadores() {
+        JPanel cards = new JPanel(new GridLayout(1, 3, 16, 0));
+        cards.setOpaque(false);
+        cards.add(indicadorCapacidade.card);
+        cards.add(indicadorOcupadas.card);
+        cards.add(indicadorLivres.card);
+        return cards;
+    }
+
+    private JComponent montarOperacao() {
+        JPanel card = Tema.criarCard(new BorderLayout(24, 0));
+
+        JPanel textos = new JPanel();
+        textos.setOpaque(false);
+        textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
+        textos.add(alinhado(Tema.criarTitulo("Registrar entrada ou saída")));
+        textos.add(espaco(4));
+        textos.add(alinhado(Tema.criarTextoSecundario("Digite a placa de um veículo cadastrado (ABC1234 ou ABC1D23).")));
+        textos.add(espaco(8));
+        rotuloStatus.setFont(Tema.FONTE_NEGRITO);
+        textos.add(alinhado(rotuloStatus));
+        card.add(textos, BorderLayout.CENTER);
+
+        JPanel operacao = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        operacao.setOpaque(false);
+        JLabel rotuloPlaca = Tema.criarRotuloCampo("Placa");
         rotuloPlaca.setDisplayedMnemonic(KeyEvent.VK_P);
         rotuloPlaca.setLabelFor(campoPlaca);
-        campoPlaca.setFont(campoPlaca.getFont().deriveFont(Font.BOLD, campoPlaca.getFont().getSize2D() + 4f));
+        campoPlaca.setFont(Tema.FONTE_PLACA);
         campoPlaca.setToolTipText("ABC1234 ou ABC1D23");
+        Tema.definirDica(campoPlaca, "ABC1D23");
+        campoPlaca.setPreferredSize(new Dimension(150, 42));
         FiltroPlaca.aplicar(campoPlaca);
         botaoEntrada.setMnemonic(KeyEvent.VK_E);
         botaoSaida.setMnemonic(KeyEvent.VK_S);
+        botaoEntrada.setPreferredSize(new Dimension(170, 42));
+        botaoSaida.setPreferredSize(new Dimension(160, 42));
         operacao.add(rotuloPlaca);
         operacao.add(campoPlaca);
         operacao.add(botaoEntrada);
         operacao.add(botaoSaida);
-        topo.add(operacao, BorderLayout.WEST);
-
-        rotuloOcupacao.setFont(rotuloOcupacao.getFont().deriveFont(Font.BOLD));
-        topo.add(rotuloOcupacao, BorderLayout.EAST);
-        return topo;
+        JPanel centralizado = new JPanel(new GridBagLayout());
+        centralizado.setOpaque(false);
+        centralizado.add(operacao);
+        card.add(centralizado, BorderLayout.EAST);
+        return card;
     }
 
+    /** Card com a tabela de estacionados (linhas zebradas pelo tema). */
     private JComponent montarLista() {
-        JPanel painel = new JPanel(new BorderLayout(0, 6));
+        JPanel card = Tema.criarCard(new BorderLayout(0, 12));
         JPanel cabecalho = new JPanel(new BorderLayout());
-        rotuloLista.setFont(rotuloLista.getFont().deriveFont(Font.BOLD, rotuloLista.getFont().getSize2D() + 1f));
+        cabecalho.setOpaque(false);
         cabecalho.add(rotuloLista, BorderLayout.CENTER); // CENTER ocupa a largura livre: o contador nunca é cortado
-        cabecalho.add(botaoAtualizar, BorderLayout.EAST);
-        painel.add(cabecalho, BorderLayout.NORTH);
+        botaoSaidaSelecionado.setEnabled(false);
+        cabecalho.add(botaoSaidaSelecionado, BorderLayout.EAST);
+        card.add(cabecalho, BorderLayout.NORTH);
 
         tabela.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabela.setAutoCreateRowSorter(true);
         tabela.setFillsViewportHeight(true);
-        tabela.setRowHeight(tabela.getRowHeight() + 6);
         tabela.getTableHeader().setReorderingAllowed(false);
+        tabela.getTableHeader().setFont(Tema.FONTE_NEGRITO.deriveFont(12f));
+        if (tabela.getTableHeader().getDefaultRenderer() instanceof JLabel) {
+            ((JLabel) tabela.getTableHeader().getDefaultRenderer()).setHorizontalAlignment(JLabel.LEADING);
+        }
         int[] larguras = {150, 80, 150, 70, 160, 140, 100, 100};
         for (int i = 0; i < larguras.length; i++) {
             tabela.getColumnModel().getColumn(i).setPreferredWidth(larguras[i]);
         }
-        painel.add(new JScrollPane(tabela), BorderLayout.CENTER);
-        return painel;
+        JScrollPane rolagem = new JScrollPane(tabela);
+        rolagem.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Tema.BORDA));
+        rolagem.getViewport().setBackground(Tema.CARD);
+        card.add(rolagem, BorderLayout.CENTER);
+        card.add(Tema.criarTextoSecundario(
+                "Duplo clique ou Delete na linha registra a saída. A lista se atualiza a cada 30 segundos."),
+                BorderLayout.SOUTH);
+        return card;
     }
 
-    private JComponent montarRodape() {
-        JPanel rodape = new JPanel();
-        rodape.setLayout(new BoxLayout(rodape, BoxLayout.X_AXIS));
-        rotuloStatus.setFont(rotuloStatus.getFont().deriveFont(Font.BOLD));
-        rodape.add(rotuloStatus);
-        rodape.add(Box.createHorizontalGlue());
-        botaoSaidaSelecionado.setEnabled(false);
-        rodape.add(botaoSaidaSelecionado);
-        return rodape;
+    private static JComponent alinhado(JComponent c) {
+        c.setAlignmentX(Component.LEFT_ALIGNMENT);
+        c.setMaximumSize(new Dimension(Integer.MAX_VALUE, c.getPreferredSize().height));
+        return c;
+    }
+
+    private static JComponent espaco(int altura) {
+        JPanel p = new JPanel();
+        p.setOpaque(false);
+        Dimension d = new Dimension(0, altura);
+        p.setPreferredSize(d);
+        p.setMinimumSize(d);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, altura));
+        p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return p;
     }
 
     private void configurarAcoes() {
@@ -268,10 +345,12 @@ public class PainelMovimentacao extends JPanel {
         Long selecionado = selecionadoId();
         modelo.atualizar(d.estadias, d.configuracao, d.agora);
         rotuloLista.setText("Veículos estacionados (" + d.estadias.size() + ")");
-        rotuloOcupacao.setText("Capacidade: " + d.ocupacao.getCapacidade()
-                + "   |   Ocupadas: " + d.ocupacao.getOcupadas()
-                + "   |   Livres: " + d.ocupacao.getLivres());
-        rotuloOcupacao.setForeground(d.ocupacao.isLotado() ? COR_ERRO : getForeground());
+        Ocupacao o = d.ocupacao;
+        int percentual = o.getCapacidade() == 0 ? 0 : Math.round(100f * o.getOcupadas() / o.getCapacidade());
+        indicadorCapacidade.mostrar(o.getCapacidade(), "vagas no estacionamento", Tema.NUMERO);
+        indicadorOcupadas.mostrar(o.getOcupadas(), percentual + "% da capacidade", Tema.TEXTO_SECUNDARIO);
+        indicadorLivres.mostrar(o.getLivres(), o.isLotado() ? "Estacionamento lotado" : "disponíveis para entrada",
+                o.isLotado() ? Tema.ERRO : Tema.SUCESSO);
         reselecionar(selecionado);
     }
 
@@ -294,7 +373,7 @@ public class PainelMovimentacao extends JPanel {
     }
 
     private void status(boolean sucesso, String texto) {
-        rotuloStatus.setForeground(sucesso ? COR_SUCESSO : COR_ERRO);
+        rotuloStatus.setForeground(sucesso ? Tema.SUCESSO : Tema.ERRO);
         rotuloStatus.setText(texto);
     }
 
@@ -320,6 +399,28 @@ public class PainelMovimentacao extends JPanel {
             this.ocupacao = ocupacao;
             this.configuracao = configuracao;
             this.agora = agora;
+        }
+    }
+
+    /** Card de ocupação: rótulo, número grande e uma linha de detalhe. */
+    private static final class Indicador {
+        final JPanel card = Tema.criarCard(new BorderLayout(0, 4));
+        private final JLabel numero = new JLabel("–");
+        private final JLabel detalhe = Tema.criarTextoSecundario(" ");
+
+        Indicador(String titulo) {
+            numero.setFont(Tema.FONTE_NUMERO);
+            numero.setForeground(Tema.NUMERO);
+            detalhe.setFont(Tema.FONTE_PEQUENA);
+            card.add(Tema.criarTextoSecundario(titulo), BorderLayout.NORTH);
+            card.add(numero, BorderLayout.CENTER);
+            card.add(detalhe, BorderLayout.SOUTH);
+        }
+
+        void mostrar(int valor, String texto, Color corDetalhe) {
+            numero.setText(Integer.toString(valor));
+            detalhe.setText(texto);
+            detalhe.setForeground(corDetalhe);
         }
     }
 }

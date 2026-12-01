@@ -14,12 +14,10 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.WindowConstants;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.FlowLayout;
-import java.awt.Font;
+import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
@@ -30,14 +28,13 @@ import java.util.Optional;
 public class TelaLogin extends JDialog {
 
     private static final long serialVersionUID = 1L;
-    private static final Color COR_ERRO = new Color(0xB3261E);
 
     private final transient AutenticacaoService autenticacao;
-    private final JTextField campoLogin = new JTextField(18);
-    private final JPasswordField campoSenha = new JPasswordField(18);
+    private final JTextField campoLogin = new JTextField();
+    private final JPasswordField campoSenha = new JPasswordField();
     private final JLabel mensagem = new JLabel(" ");
-    private final JButton botaoEntrar = new JButton("Entrar");
-    private final JButton botaoCancelar = new JButton("Cancelar");
+    private final JButton botaoEntrar = Tema.criarBotaoPrimario("Entrar");
+    private final JButton botaoCancelar = Tema.criarBotaoSecundario("Cancelar");
     private transient Administrador autenticado;
 
     public TelaLogin(Window dono, AutenticacaoService autenticacao) {
@@ -64,45 +61,70 @@ public class TelaLogin extends JDialog {
         return Optional.ofNullable(autenticado);
     }
 
+    /** Fundo da tela com um card central: marca, campos e botões. */
     private JPanel montarConteudo() {
-        JPanel painel = new JPanel(new BorderLayout(0, 12));
-        painel.setBorder(BorderFactory.createEmptyBorder(18, 22, 14, 22));
+        JPanel fundo = new JPanel(new GridBagLayout());
+        fundo.setBackground(Tema.FUNDO);
+        fundo.setBorder(BorderFactory.createEmptyBorder(28, 32, 28, 32));
 
-        JLabel titulo = new JLabel("Sistema de Gerenciamento de Estacionamento");
-        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, titulo.getFont().getSize2D() + 3f));
-        painel.add(titulo, BorderLayout.NORTH);
-
-        JPanel campos = new JPanel(new GridBagLayout());
+        JPanel card = Tema.criarCard(new GridBagLayout());
+        card.setBorder(BorderFactory.createEmptyBorder(28, 30, 26, 30));
         GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(4, 0, 4, 8);
+        c.gridx = 0;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.weightx = 1;
         c.anchor = GridBagConstraints.LINE_START;
 
-        JLabel rotuloLogin = new JLabel("Login:");
+        JLabel marca = Tema.criarMarca(Tema.FONTE_MARCA.deriveFont(26f), Tema.CABECALHO);
+        c.gridy = 0; c.insets = new Insets(0, 0, 2, 0); card.add(marca, c);
+        c.gridy = 1; c.insets = new Insets(0, 0, 22, 0);
+        card.add(Tema.criarTextoSecundario("Sistema de Gerenciamento de Estacionamento"), c);
+
+        c.gridy = 2; c.insets = new Insets(0, 0, 4, 0); card.add(Tema.criarTitulo("Acesso do administrador"), c);
+        c.gridy = 3; c.insets = new Insets(0, 0, 18, 0);
+        card.add(Tema.criarTextoSecundario("Entre com o seu login para registrar entradas e saídas."), c);
+
+        JLabel rotuloLogin = Tema.criarRotuloCampo("Login");
         rotuloLogin.setDisplayedMnemonic(KeyEvent.VK_L);
         rotuloLogin.setLabelFor(campoLogin);
-        JLabel rotuloSenha = new JLabel("Senha:");
+        JLabel rotuloSenha = Tema.criarRotuloCampo("Senha");
         rotuloSenha.setDisplayedMnemonic(KeyEvent.VK_S);
         rotuloSenha.setLabelFor(campoSenha);
+        Tema.definirDica(campoLogin, "admin");
+        tamanho(campoLogin, 340);
+        tamanho(campoSenha, 340);
 
-        c.gridx = 0; c.gridy = 0; campos.add(rotuloLogin, c);
-        c.gridx = 1; c.fill = GridBagConstraints.HORIZONTAL; c.weightx = 1; campos.add(campoLogin, c);
-        c.gridx = 0; c.gridy = 1; c.fill = GridBagConstraints.NONE; c.weightx = 0; campos.add(rotuloSenha, c);
-        c.gridx = 1; c.fill = GridBagConstraints.HORIZONTAL; c.weightx = 1; campos.add(campoSenha, c);
-        c.gridx = 0; c.gridy = 2; c.gridwidth = 2; campos.add(mensagem, c);
-        mensagem.setForeground(COR_ERRO);
-        painel.add(campos, BorderLayout.CENTER);
+        c.gridy = 4; c.insets = new Insets(0, 0, 6, 0); card.add(rotuloLogin, c);
+        c.gridy = 5; c.insets = new Insets(0, 0, 14, 0); card.add(campoLogin, c);
+        c.gridy = 6; c.insets = new Insets(0, 0, 6, 0); card.add(rotuloSenha, c);
+        c.gridy = 7; c.insets = new Insets(0, 0, 8, 0); card.add(campoSenha, c);
 
-        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        mensagem.setForeground(Tema.ERRO);
+        mensagem.setFont(Tema.FONTE_NEGRITO.deriveFont(12f));
+        c.gridy = 8; c.insets = new Insets(0, 0, 10, 0); card.add(mensagem, c);
+
+        JPanel botoes = new JPanel(new GridLayout(1, 2, 10, 0));
+        botoes.setOpaque(false);
         botoes.add(botaoCancelar);
         botoes.add(botaoEntrar);
-        painel.add(botoes, BorderLayout.SOUTH);
-        return painel;
+        tamanho(botaoEntrar, 0);
+        tamanho(botaoCancelar, 0);
+        c.gridy = 9; c.insets = new Insets(0, 0, 0, 0); card.add(botoes, c);
+
+        fundo.add(card);
+        return fundo;
+    }
+
+    private static void tamanho(JComponent campo, int larguraMinima) {
+        Dimension d = campo.getPreferredSize();
+        campo.setPreferredSize(new Dimension(Math.max(d.width, larguraMinima), Math.max(d.height, 38)));
     }
 
     private void entrar() {
         String login = campoLogin.getText();
         char[] senha = campoSenha.getPassword();
         habilitar(false);
+        mensagem.setForeground(Tema.TEXTO_SECUNDARIO);
         mensagem.setText("Verificando...");
         ExecutorUi.executar(this,
                 () -> autenticacao.entrar(login, senha),
@@ -113,6 +135,7 @@ public class TelaLogin extends JDialog {
                 erro -> {
                     Arrays.fill(senha, '\0');
                     campoSenha.setText("");
+                    mensagem.setForeground(Tema.ERRO);
                     mensagem.setText(erro instanceof RegraNegocioException
                             ? erro.getMessage() : ExecutorUi.mensagem(erro).lines().findFirst().orElse(""));
                     if (!(erro instanceof RegraNegocioException)) {
