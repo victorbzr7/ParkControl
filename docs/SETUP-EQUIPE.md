@@ -63,7 +63,32 @@ Testes de integração novos devem estender `BancoTesteBase`
 (`src/test/java/com/parkcontrol/sge/dao/jdbc/`), que já abre a conexão, limpa o
 banco e oferece fábricas de dados (`donoSalvo()`, `veiculoSalvo()`, ...).
 
-## 5. Onde está cada coisa
+## 5. Rodar a aplicação
+
+Na raiz do projeto (o programa lê `config/db.properties` a partir dela):
+
+```powershell
+.\mvnw.cmd package "-DskipTests"
+java -jar target\parkcontrol-sge.jar
+```
+
+Entre com `admin` / `admin123`. Pela IDE, rode a classe `com.parkcontrol.sge.App`
+com o diretório de trabalho na raiz do projeto.
+
+### Adicionar o seu módulo ao menu
+
+1. Crie um `JPanel` em `view/` que receba o `ContextoAplicacao` (ele traz a `Sessao`
+   e o `GerenciadorTransacao`).
+2. Em `TelaPrincipal.montarMenu()`, troque o item "(em desenvolvimento)" do seu módulo
+   (marcado com `EQUIPE:`) por:
+   ```java
+   cadastros.add(item("Donos de veículos", KeyEvent.VK_D, null,
+           () -> abrirModulo("donos", "Donos de veículos", () -> new PainelDonos(contexto))));
+   ```
+3. Rode as operações de banco com `ExecutorUi.executar(...)`: a tela não congela e as
+   exceções viram mensagens amigáveis (`RegraNegocioException` → aviso; erro de banco → erro).
+
+## 6. Onde está cada coisa
 
 Pacote base: `src/main/java/com/parkcontrol/sge/`
 
@@ -73,7 +98,7 @@ Pacote base: `src/main/java/com/parkcontrol/sge/`
 | Interfaces dos DAOs | `dao/` | `CrudDao<T>`: `inserir`, `atualizar`, `excluir`, `buscarPorId`, `listarTodos` |
 | Implementações JDBC | `dao/jdbc/` | `AdministradorDaoJdbc`, `DonoDaoJdbc`, `VeiculoDaoJdbc`, `EstadiaDaoJdbc`, `ConfiguracaoDaoJdbc` |
 | Conexão e transação | `dao/jdbc/FabricaConexao`, `dao/jdbc/GerenciadorTransacaoJdbc` | Os DAOs recebem a `Connection`; use `emTransacao(...)` / `semTransacao(...)` |
-| Erros do banco | `dao/PersistenciaException`, `dao/ViolacaoIntegridadeException` | Ver seção 6 |
+| Erros do banco | `dao/PersistenciaException`, `dao/ViolacaoIntegridadeException` | Ver seção 7 |
 | Validador de CPF | `util/ValidadorCpf` | `isValido`, `normalizar` (11 dígitos para gravar), `formatar`, `gerar` |
 | Validador de placa | `util/ValidadorPlaca` | `isValida`, `normalizar` (`abc-1d23` → `ABC1D23`) |
 | Hash de senha | `util/HashSenha` | Ao cadastrar admin: `admin.setSenhaHash(HashSenha.gerar(campoSenha.getPassword()))`; para trocar: `administradorDao.atualizarSenha(c, id, HashSenha.gerar(...))` |
@@ -89,7 +114,7 @@ DonoDao donoDao = new DonoDaoJdbc();
 List<Dono> donos = tx.semTransacao(c -> donoDao.listarTodos(c));
 ```
 
-## 6. Regras importantes para os CRUDs
+## 7. Regras importantes para os CRUDs
 
 - **CPF**: valide com `ValidadorCpf.isValido` e grave `ValidadorCpf.normalizar(cpf)`
   (o banco aceita só 11 dígitos).
