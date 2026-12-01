@@ -1,0 +1,114 @@
+# Setup da equipe — ParkControl SGE (Java + MySQL)
+
+Guia rápido para quem vai desenvolver os CRUDs e os relatórios sobre a base da
+branch `feature/migracao-java-mysql`. Requisitos: [Estacionamento_SGE_4.pdf](Estacionamento_SGE_4.pdf).
+
+## 1. Pré-requisitos
+
+- **JDK 17** (recomendado: Eclipse Temurin 17), com `JAVA_HOME` apontando para ele.
+  Confira com `java -version`, `javac -version` e `echo $env:JAVA_HOME`.
+- **MySQL 8.4 LTS** rodando como serviço na porta 3306, com acesso ao usuário `root`.
+- **Maven não precisa ser instalado**: o projeto usa o Maven Wrapper (`mvnw.cmd`),
+  que baixa o Maven 3.9.16 na primeira execução.
+
+## 2. Branch de trabalho
+
+Cada pessoa cria **a própria branch a partir de `feature/migracao-java-mysql`**:
+
+```powershell
+git fetch origin
+git switch feature/migracao-java-mysql
+git pull
+git switch -c feature/crud-donos   # use um nome que descreva a sua parte
+```
+
+Abra o pull request da sua branch **contra `feature/migracao-java-mysql`**, não contra a `main`.
+
+## 3. Banco de dados
+
+Na raiz do projeto, em um PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-db.ps1
+```
+
+O script pede a senha do `root` (sem exibi-la) e:
+
+- cria os bancos `sge` (aplicação) e `sge_test` (testes de integração);
+- cria o usuário `sge_app@localhost`, com apenas SELECT/INSERT/UPDATE/DELETE nos dois bancos;
+- aplica `sql/schema.sql` nos dois e `sql/seed.sql` (dados fictícios) só no `sge`;
+- grava `config/db.properties` com a senha gerada do `sge_app`. **Esse arquivo é
+  ignorado pelo git e nunca deve ser commitado.**
+
+Se os bancos já tiverem tabelas, o script para sem alterar nada. Para apagar e
+recriar tudo (**perde os dados**), use `-Recriar`.
+
+Login de desenvolvimento do seed: **`admin` / `admin123`** (apenas para desenvolvimento local).
+
+## 4. Testes
+
+```powershell
+.\mvnw.cmd test
+```
+
+Roda os testes unitários e os de integração, que usam o banco `sge_test` e o
+limpam antes de cada teste. Eles se recusam a rodar se o nome do banco não
+terminar em `_test`. Para rodar só os unitários (sem MySQL):
+
+```powershell
+.\mvnw.cmd test "-DexcludedGroups=integracao"
+```
+
+Testes de integração novos devem estender `BancoTesteBase`
+(`src/test/java/com/parkcontrol/sge/dao/jdbc/`), que já abre a conexão, limpa o
+banco e oferece fábricas de dados (`donoSalvo()`, `veiculoSalvo()`, ...).
+
+## 5. Onde está cada coisa
+
+Pacote base: `src/main/java/com/parkcontrol/sge/`
+
+| O quê | Onde | Observação |
+|---|---|---|
+| Entidades | `model/` | `Administrador`, `Dono`, `Veiculo` (contém o `Dono`), `Estadia`, `Configuracao` |
+| Interfaces dos DAOs | `dao/` | `CrudDao<T>`: `inserir`, `atualizar`, `excluir`, `buscarPorId`, `listarTodos` |
+| Implementações JDBC | `dao/jdbc/` | `AdministradorDaoJdbc`, `DonoDaoJdbc`, `VeiculoDaoJdbc`, `EstadiaDaoJdbc`, `ConfiguracaoDaoJdbc` |
+| Conexão e transação | `dao/jdbc/FabricaConexao`, `dao/jdbc/GerenciadorTransacaoJdbc` | Os DAOs recebem a `Connection`; use `emTransacao(...)` / `semTransacao(...)` |
+| Erros do banco | `dao/PersistenciaException`, `dao/ViolacaoIntegridadeException` | Ver seção 6 |
+| Validador de CPF | `util/ValidadorCpf` | `isValido`, `normalizar` (11 dígitos para gravar), `formatar`, `gerar` |
+
+Exemplo de uso de um DAO:
+
+```java
+GerenciadorTransacao tx = new GerenciadorTransacaoJdbc(
+        new FabricaConexao(ConfiguracaoBanco.daAplicacao()));
+DonoDao donoDao = new DonoDaoJdbc();
+
+List<Dono> donos = tx.semTransacao(c -> donoDao.listarTodos(c));
+```
+
+## 6. Regras importantes para os CRUDs
+
+- **CPF**: valide com `ValidadorCpf.isValido` e grave `ValidadorCpf.normalizar(cpf)`
+  (o banco aceita só 11 dígitos).
+- **Placa**: gravada em maiúsculas e sem hífen (`ABC1234` ou `ABC1D23`); o banco
+  recusa outros formatos.
+- **Senha do administrador**: `AdministradorDao.atualizar` **não** altera a senha;
+  use `atualizarSenha`. A senha nunca é gravada em texto puro (RNF06).
+- **Exclusões bloqueadas pelo banco** (`ViolacaoIntegridadeException`, tipo `REGISTRO_EM_USO`):
+  - dono com veículos (`fk_veiculo_dono`);
+  - veículo com estadias (`fk_estadia_veiculo`);
+  - administrador que registrou estadias (`fk_estadia_admin_entrada` / `fk_estadia_admin_saida`).
+- **Duplicados** (tipo `DUPLICADO`): `uk_administrador_cpf`, `uk_administrador_email`,
+  `uk_administrador_login`, `uk_dono_cpf`, `uk_veiculo_placa`.
+
+Para mostrar a mensagem certa na tela:
+
+```java
+try {
+    tx.emTransacao(c -> donoDao.excluir(c, id));
+} catch (ViolacaoIntegridadeException e) {
+    if (e.isRestricao("fk_veiculo_dono")) {
+        // "Este dono possui veículos cadastrados e não pode ser excluído."
+    }
+}
+```
