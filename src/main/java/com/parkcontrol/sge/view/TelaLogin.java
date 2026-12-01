@@ -90,7 +90,7 @@ public class TelaLogin extends JDialog {
         JLabel rotuloSenha = Tema.criarRotuloCampo("Senha");
         rotuloSenha.setDisplayedMnemonic(KeyEvent.VK_S);
         rotuloSenha.setLabelFor(campoSenha);
-        Tema.definirDica(campoLogin, "admin");
+        Tema.definirDica(campoLogin, "seu login");
         tamanho(campoLogin, 340);
         tamanho(campoSenha, 340);
 

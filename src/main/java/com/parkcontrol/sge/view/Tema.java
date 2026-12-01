@@ -9,7 +9,10 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JTextField;
 import javax.swing.UIManager;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -99,6 +102,8 @@ public final class Tema {
         p.put("@background", hex(FUNDO));
         p.put("@foreground", hex(TEXTO));
         p.put("@disabledForeground", "#9aa6b8");
+        p.put("TextField.placeholderForeground", "#b3bdcb"); // dica bem mais clara que o texto digitado
+        p.put("PasswordField.placeholderForeground", "#b3bdcb");
         p.put("Component.arc", "10");
         p.put("Button.arc", "10");
         p.put("TextComponent.arc", "10");
@@ -231,6 +236,32 @@ public final class Tema {
     /** Texto de exemplo exibido dentro de um campo vazio (recurso do FlatLaf). */
     public static void definirDica(JComponent campo, String dica) {
         campo.putClientProperty("JTextField.placeholderText", dica);
+    }
+
+    /**
+     * Usa {@code fontePreenchido} quando o campo tem texto e a mesma fonte sem negrito
+     * quando está vazio: a dica (desenhada com a fonte do campo) não parece valor digitado.
+     */
+    public static void fonteQuandoPreenchido(JTextField campo, Font fontePreenchido) {
+        Font vazio = fontePreenchido.deriveFont(Font.PLAIN);
+        Runnable ajustar = () -> campo.setFont(campo.getText().isEmpty() ? vazio : fontePreenchido);
+        campo.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                ajustar.run();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                ajustar.run();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                ajustar.run();
+            }
+        });
+        ajustar.run();
     }
 
     private static JLabel rotulo(String texto, Font fonte, Color cor) {

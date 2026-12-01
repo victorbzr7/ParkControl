@@ -37,6 +37,17 @@ class TemaTest {
     }
 
     @Test
+    void campoVazioMostraDicaSemNegritoEPreenchidoEmNegrito() {
+        javax.swing.JTextField campo = new javax.swing.JTextField();
+        Tema.fonteQuandoPreenchido(campo, Tema.FONTE_PLACA);
+        assertFalse(campo.getFont().isBold(), "vazio: a dica não pode parecer valor digitado");
+        campo.setText("TST1A11");
+        assertEquals(Tema.FONTE_PLACA, campo.getFont());
+        campo.setText("");
+        assertFalse(campo.getFont().isBold());
+    }
+
+    @Test
     void fabricas() {
         JButton primario = Tema.criarBotaoPrimario("Entrar");
         assertEquals(Tema.DESTAQUE, primario.getBackground());

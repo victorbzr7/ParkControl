@@ -151,7 +151,7 @@ public class PainelMovimentacao extends JPanel {
         JLabel rotuloPlaca = Tema.criarRotuloCampo("Placa");
         rotuloPlaca.setDisplayedMnemonic(KeyEvent.VK_P);
         rotuloPlaca.setLabelFor(campoPlaca);
-        campoPlaca.setFont(Tema.FONTE_PLACA);
+        Tema.fonteQuandoPreenchido(campoPlaca, Tema.FONTE_PLACA); // dica sem negrito; placa digitada em negrito
         campoPlaca.setToolTipText("ABC1234 ou ABC1D23");
         Tema.definirDica(campoPlaca, "ABC1D23");
         campoPlaca.setPreferredSize(new Dimension(150, 42));
