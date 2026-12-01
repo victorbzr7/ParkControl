@@ -75,6 +75,9 @@ Pacote base: `src/main/java/com/parkcontrol/sge/`
 | Conexão e transação | `dao/jdbc/FabricaConexao`, `dao/jdbc/GerenciadorTransacaoJdbc` | Os DAOs recebem a `Connection`; use `emTransacao(...)` / `semTransacao(...)` |
 | Erros do banco | `dao/PersistenciaException`, `dao/ViolacaoIntegridadeException` | Ver seção 6 |
 | Validador de CPF | `util/ValidadorCpf` | `isValido`, `normalizar` (11 dígitos para gravar), `formatar`, `gerar` |
+| Validador de placa | `util/ValidadorPlaca` | `isValida`, `normalizar` (`abc-1d23` → `ABC1D23`) |
+| Hash de senha | `util/HashSenha` | Ao cadastrar admin: `admin.setSenhaHash(HashSenha.gerar(campoSenha.getPassword()))`; para trocar: `administradorDao.atualizarSenha(c, id, HashSenha.gerar(...))` |
+| Admin logado | `service/Sessao` | Instância única criada na inicialização e passada às telas: `sessao.exigirAdministrador()` devolve o admin logado (sem o hash) ou lança `RegraNegocioException` se ninguém estiver logado |
 
 Exemplo de uso de um DAO:
 
