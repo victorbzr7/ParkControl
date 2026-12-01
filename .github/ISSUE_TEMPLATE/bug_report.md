@@ -19,8 +19,9 @@ assignees: []
 ## Ambiente
 
 - Sistema operacional:
-- Node.js:
-- Navegador:
+- Java (`java -version`):
+- MySQL:
+- Trecho de `logs/parkcontrol.log` (sem senhas):
 
 ## Evidências
 

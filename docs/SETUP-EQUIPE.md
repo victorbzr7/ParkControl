@@ -2,6 +2,7 @@
 
 Guia rápido para quem vai desenvolver os CRUDs e os relatórios sobre a base da
 branch `feature/migracao-java-mysql`. Requisitos: [Estacionamento_SGE_4.pdf](Estacionamento_SGE_4.pdf).
+O que já está pronto e o que falta, por requisito: [STATUS.md](STATUS.md).
 
 ## 1. Pré-requisitos
 
@@ -62,6 +63,9 @@ terminar em `_test`. Para rodar só os unitários (sem MySQL):
 Testes de integração novos devem estender `BancoTesteBase`
 (`src/test/java/com/parkcontrol/sge/dao/jdbc/`), que já abre a conexão, limpa o
 banco e oferece fábricas de dados (`donoSalvo()`, `veiculoSalvo()`, ...).
+
+O GitHub Actions (`.github/workflows/tests.yml`) roda os mesmos testes, com um MySQL 8.4
+temporário, a cada push nas branches `feature/**` e em pull requests.
 
 ## 5. Rodar a aplicação
 

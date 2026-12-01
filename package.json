@@ -1,8 +1,0 @@
-{
-  "name": "parkcontrol-mvp",
-  "version": "0.1.0",
-  "private": true,
-  "description": "MVP local de controle de estacionamento com placas, tickets e localizacao de vagas",
-  "scripts": {"start": "node src/server.js", "test": "node --test"},
-  "engines": {"node": ">=20"}
-}
