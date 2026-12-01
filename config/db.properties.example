@@ -1,0 +1,6 @@
+# Copie para config/db.properties (ignorado pelo git) ou gere com scripts/setup-db.ps1.
+# Variáveis de ambiente têm prioridade: SGE_DB_URL, SGE_DB_TEST_URL, SGE_DB_USUARIO, SGE_DB_SENHA.
+db.url=jdbc:mysql://localhost:3306/sge
+db.test.url=jdbc:mysql://localhost:3306/sge_test
+db.usuario=sge_app
+db.senha=TROQUE_ESTA_SENHA
