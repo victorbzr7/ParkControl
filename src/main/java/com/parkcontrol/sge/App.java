@@ -15,6 +15,7 @@ import com.parkcontrol.sge.service.Sessao;
 import com.parkcontrol.sge.view.ContextoAplicacao;
 import com.parkcontrol.sge.view.TelaPrincipal;
 import com.parkcontrol.sge.view.Tema;
+import com.parkcontrol.sge.service.AdministradorService;
 
 import javax.swing.SwingUtilities;
 import java.awt.GraphicsEnvironment;
@@ -112,8 +113,26 @@ public final class App {
         GerenciadorTransacao transacao = new GerenciadorTransacaoJdbc(new FabricaConexao(configuracao));
         Sessao sessao = new Sessao();
         AutenticacaoService autenticacao = new AutenticacaoService(transacao, new AdministradorDaoJdbc(), sessao);
-        MovimentacaoService movimentacao = new MovimentacaoService(transacao, new VeiculoDaoJdbc(),
-                new EstadiaDaoJdbc(), new ConfiguracaoDaoJdbc(), sessao);
-        return new ContextoAplicacao(transacao, sessao, autenticacao, movimentacao);
+       MovimentacaoService movimentacao = new MovimentacaoService(
+        transacao,
+        new VeiculoDaoJdbc(),
+        new EstadiaDaoJdbc(),
+        new ConfiguracaoDaoJdbc(),
+        sessao
+        );
+
+        AdministradorService administrador = new AdministradorService(
+                transacao,
+                new AdministradorDaoJdbc(),
+                sessao
+        );
+
+        return new ContextoAplicacao(
+                transacao,
+                sessao,
+                autenticacao,
+                movimentacao,
+                administrador
+        );
     }
 }
