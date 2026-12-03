@@ -109,6 +109,12 @@ cada DAO e as regras de integridade. Para contribuir, veja [CONTRIBUTING.md](CON
 
 Leia [SECURITY.md](SECURITY.md).
 
+## Licença
+
+Este projeto é distribuído sob a **GNU Affero General Public License v3 (AGPL v3)**, porque o
+módulo de relatórios em PDF usará o iText, que tem essa mesma licença. O texto completo está em
+[LICENSE](LICENSE).
+
 ---
 
 **ParkControl — Engenharia de Software**
