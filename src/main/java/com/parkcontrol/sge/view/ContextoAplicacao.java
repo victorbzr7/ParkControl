@@ -13,7 +13,6 @@ import com.parkcontrol.sge.service.AdministradorService;
  */
 public final class ContextoAplicacao {
 
-    
     private final GerenciadorTransacao transacao;
     private final Sessao sessao;
     private final AutenticacaoService autenticacao;
@@ -35,5 +34,5 @@ public final class ContextoAplicacao {
     public Sessao getSessao() { return sessao; }
     public AutenticacaoService getAutenticacao() { return autenticacao; }
     public MovimentacaoService getMovimentacao() { return movimentacao; }
-    public AdministradorService getAdministrador() {return administrador; }
+    public AdministradorService getAdministrador() { return administrador; }
 }

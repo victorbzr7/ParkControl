@@ -22,7 +22,8 @@ já foi atendido, requisito por requisito, está em [docs/STATUS.md](docs/STATUS
 | Capacidade e tarifas configuráveis no banco (tabela `configuracao`) | ✅ |
 | Bloqueio de entrada duplicada e de lotação, garantido também pelo banco | ✅ |
 | Camada de dados (CRUD) de administradores, donos e veículos | ✅ |
-| Telas de cadastro de administradores, donos e veículos | 🔜 Em desenvolvimento pela equipe |
+| Tela de cadastro de administradores | ✅ |
+| Telas de cadastro de donos e veículos | 🔜 Em desenvolvimento pela equipe |
 | Relatórios em PDF | 🔜 Em desenvolvimento pela equipe |
 
 Tarifa: toda hora iniciada é cobrada (mínimo de 1 hora). São **R$ 10,00 na primeira hora** e
@@ -108,6 +109,12 @@ cada DAO e as regras de integridade. Para contribuir, veja [CONTRIBUTING.md](CON
 - Use apenas dados fictícios: placas, CPFs e nomes de teste.
 
 Leia [SECURITY.md](SECURITY.md).
+
+## Licença
+
+Este projeto é distribuído sob a **GNU Affero General Public License v3 (AGPL v3)**, porque o
+módulo de relatórios em PDF usará o iText, que tem essa mesma licença. O texto completo está em
+[LICENSE](LICENSE).
 
 ---
 

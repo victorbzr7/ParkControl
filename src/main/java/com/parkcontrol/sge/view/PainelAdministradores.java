@@ -25,8 +25,11 @@ import java.util.Objects;
 
 public class PainelAdministradores extends JPanel {
 
-    private final AdministradorService administradorService;
-    private final Sessao sessao;
+    private static final long serialVersionUID = 1L;
+
+    private final transient AdministradorService administradorService;
+    private final transient Sessao sessao;
+    private final transient Runnable aoEditarProprio;
 
     private final JTable tabela;
     private final DefaultTableModel modelo;
@@ -36,14 +39,17 @@ public class PainelAdministradores extends JPanel {
     private final JButton botaoCadastrar;
     private boolean operacaoEmAndamento;
 
+    /** @param aoEditarProprio chamado na thread da interface quando o administrador logado altera os próprios dados */
     public PainelAdministradores(
             AdministradorService administradorService,
-            Sessao sessao) {
+            Sessao sessao,
+            Runnable aoEditarProprio) {
 
         super(new BorderLayout(0, 16));
 
         this.administradorService = administradorService;
         this.sessao = sessao;
+        this.aoEditarProprio = aoEditarProprio;
 
         setBackground(Tema.FUNDO);
         setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
@@ -166,21 +172,13 @@ public class PainelAdministradores extends JPanel {
 
         linha = tabela.convertRowIndexToModel(linha);
 
-        Long id = (Long) modelo.getValueAt(linha, 0);
-
-        for (int i = 0; i < modelo.getRowCount(); i++) {
-            if (Objects.equals(modelo.getValueAt(i, 0), id)) {
-                Administrador admin = new Administrador();
-                admin.setId(id);
-                admin.setNome((String) modelo.getValueAt(i, 1));
-                admin.setCpf((String) modelo.getValueAt(i, 2));
-                admin.setEmail((String) modelo.getValueAt(i, 3));
-                admin.setLogin((String) modelo.getValueAt(i, 4));
-                return admin;
-            }
-        }
-
-        return null;
+        return new Administrador(
+                (Long) modelo.getValueAt(linha, 0),
+                (String) modelo.getValueAt(linha, 1),
+                (String) modelo.getValueAt(linha, 2),
+                (String) modelo.getValueAt(linha, 3),
+                (String) modelo.getValueAt(linha, 4),
+                null);
     }
 
     private void atualizarEstadoBotoes() {
@@ -343,6 +341,7 @@ public class PainelAdministradores extends JPanel {
                     return null;
                 },
                 resultado -> {
+                    aoEditarProprio.run();
                     JOptionPane.showMessageDialog(
                             this,
                             "Dados atualizados com sucesso!",

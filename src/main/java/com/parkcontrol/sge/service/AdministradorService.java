@@ -87,8 +87,9 @@ public class AdministradorService {
         String emailNormalizado = validarEmail(email);
         String loginNormalizado = validarLogin(login);
 
+        Administrador editado;
         try {
-            transacao.emTransacao(c -> {
+            editado = transacao.emTransacao(c -> {
                 Administrador atual = administradorDao.buscarPorId(c, id)
                         .orElseThrow(() -> new RegraNegocioException("Administrador não encontrado."));
 
@@ -110,11 +111,12 @@ public class AdministradorService {
                 if (!administradorDao.atualizar(c, atual)) {
                     throw new RegraNegocioException("Não foi possível atualizar o administrador.");
                 }
-                return null;
+                return atual;
             });
         } catch (ViolacaoIntegridadeException e) {
             throw converterDuplicidade(e);
         }
+        sessao.atualizar(editado); // só depois do commit
     }
 
     public void excluir(long id) {
@@ -148,10 +150,11 @@ public class AdministradorService {
     }
 
     private static String validarCpf(String cpf) {
-        if (!ValidadorCpf.isValido(cpf)) {
+        String valor = textoObrigatorio(cpf);
+        if (!ValidadorCpf.isValido(valor)) {
             throw new RegraNegocioException("Informe um CPF válido.");
         }
-        return ValidadorCpf.normalizar(cpf);
+        return ValidadorCpf.normalizar(valor);
     }
 
     private static String validarEmail(String email) {

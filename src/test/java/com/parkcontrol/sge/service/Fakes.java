@@ -69,76 +69,76 @@ final class Fakes {
         @Override public Instant instant() { return agora; }
     }
 
-static final class AdministradorDaoFake implements AdministradorDao {
-    final Map<Long, Administrador> dados = new LinkedHashMap<>();
-    ViolacaoIntegridadeException violacaoNaInsercao;
-    ViolacaoIntegridadeException violacaoNaAtualizacao;
-    private long proximoId = 1;
+    static final class AdministradorDaoFake implements AdministradorDao {
+        final Map<Long, Administrador> dados = new LinkedHashMap<>();
+        ViolacaoIntegridadeException violacaoNaInsercao;
+        ViolacaoIntegridadeException violacaoNaAtualizacao;
+        private long proximoId = 1;
 
-    @Override
-    public Administrador inserir(Connection c, Administrador a) {
-        if (violacaoNaInsercao != null) {
-            throw violacaoNaInsercao;
-        }
-        a.setId(proximoId++);
-        dados.put(a.getId(), a);
-        return a;
-    }
-
-    @Override
-    public Optional<Administrador> buscarPorLogin(Connection c, String login) {
-        return dados.values().stream()
-                .filter(a -> a.getLogin().equals(login))
-                .findFirst();
-    }
-
-    @Override
-    public Optional<Administrador> buscarPorCpf(Connection c, String cpf) {
-        return dados.values().stream()
-                .filter(a -> a.getCpf().equals(cpf))
-                .findFirst();
-    }
-
-    @Override
-    public Optional<Administrador> buscarPorId(Connection c, long id) {
-        return Optional.ofNullable(dados.get(id));
-    }
-
-    @Override
-    public boolean atualizarSenha(Connection c, long id, String h) {
-        Administrador admin = dados.get(id);
-
-        if (admin == null) {
-            return false;
+        @Override
+        public Administrador inserir(Connection c, Administrador a) {
+            if (violacaoNaInsercao != null) {
+                throw violacaoNaInsercao;
+            }
+            a.setId(proximoId++);
+            dados.put(a.getId(), a);
+            return a;
         }
 
-        admin.setSenhaHash(h);
-        return true;
-    }
-
-    @Override
-    public boolean atualizar(Connection c, Administrador a) {
-        if (violacaoNaAtualizacao != null) {
-            throw violacaoNaAtualizacao;
-        }
-        if (!dados.containsKey(a.getId())) {
-            return false;
+        @Override
+        public Optional<Administrador> buscarPorLogin(Connection c, String login) {
+            return dados.values().stream()
+                    .filter(a -> a.getLogin().equals(login))
+                    .findFirst();
         }
 
-        dados.put(a.getId(), a);
-        return true;
-    }
+        @Override
+        public Optional<Administrador> buscarPorCpf(Connection c, String cpf) {
+            return dados.values().stream()
+                    .filter(a -> a.getCpf().equals(cpf))
+                    .findFirst();
+        }
 
-    @Override
-    public boolean excluir(Connection c, long id) {
-        return dados.remove(id) != null;
-    }
+        @Override
+        public Optional<Administrador> buscarPorId(Connection c, long id) {
+            return Optional.ofNullable(dados.get(id));
+        }
 
-    @Override
-    public List<Administrador> listarTodos(Connection c) {
-        return new ArrayList<>(dados.values());
+        @Override
+        public boolean atualizarSenha(Connection c, long id, String h) {
+            Administrador admin = dados.get(id);
+
+            if (admin == null) {
+                return false;
+            }
+
+            admin.setSenhaHash(h);
+            return true;
+        }
+
+        @Override
+        public boolean atualizar(Connection c, Administrador a) {
+            if (violacaoNaAtualizacao != null) {
+                throw violacaoNaAtualizacao;
+            }
+            if (!dados.containsKey(a.getId())) {
+                return false;
+            }
+
+            dados.put(a.getId(), a);
+            return true;
+        }
+
+        @Override
+        public boolean excluir(Connection c, long id) {
+            return dados.remove(id) != null;
+        }
+
+        @Override
+        public List<Administrador> listarTodos(Connection c) {
+            return new ArrayList<>(dados.values());
+        }
     }
-}
 
     static final class VeiculoDaoFake implements VeiculoDao {
         final Map<Long, Veiculo> dados = new LinkedHashMap<>();

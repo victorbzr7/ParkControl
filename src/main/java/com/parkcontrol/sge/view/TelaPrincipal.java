@@ -85,8 +85,9 @@ public class TelaPrincipal extends JFrame {
                 () -> abrirModulo("administradores", "Administradores",
                         () -> new PainelAdministradores(
                                 contexto.getAdministrador(),
-                                contexto.getSessao()
-                       ))));
+                                contexto.getSessao(),
+                                () -> contexto.getSessao().getAdministrador().ifPresent(this::atualizarAdmin)
+                        ))));
         cadastros.add(emDesenvolvimento("Donos de veículos"));
         cadastros.add(emDesenvolvimento("Veículos"));
         barra.add(cadastros);

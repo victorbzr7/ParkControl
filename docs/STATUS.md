@@ -8,16 +8,17 @@ Legenda: ✅ atendido · 🟡 parcial (o que falta está descrito) · ⏳ com a 
 Escopo desta migração: banco MySQL, camada de dados (DAOs com CRUD completo de todas as
 entidades), login de administrador, tela de movimentação (entrada, saída e lista de
 estacionados) e janela principal com menu. As telas de cadastro e os relatórios em PDF
-ficaram com os outros membros da equipe, sobre os DAOs prontos (ver [SETUP-EQUIPE.md](SETUP-EQUIPE.md)).
+ficaram para depois, sobre os DAOs prontos (ver [SETUP-EQUIPE.md](SETUP-EQUIPE.md)). O cadastro
+de administradores (RF01–RF04) já foi entregue; faltam donos, veículos e relatórios.
 
 ## Requisitos funcionais
 
 | Req. | Descrição | Situação | Como / o que falta |
 |---|---|---|---|
-| RF01 | Cadastrar administradores | 🟡 ⏳ | `AdministradorDao.inserir` pronto e testado; senha com `HashSenha`. Falta a tela (equipe). |
-| RF02 | Editar administradores | 🟡 ⏳ | `atualizar` (não altera senha) e `atualizarSenha` prontos. Falta a tela. |
-| RF03 | Excluir administradores | 🟡 ⏳ | `excluir` pronto; o banco bloqueia quem já registrou estadias (`fk_estadia_admin_*`). Falta a tela. |
-| RF04 | Listar administradores | 🟡 ⏳ | `listarTodos`, `buscarPorLogin`, `buscarPorCpf` prontos. Falta a tela. |
+| RF01 | Cadastrar administradores | ✅ | Menu Cadastros → Administradores (`PainelAdministradores` → `AdministradorService.cadastrar` → `AdministradorDaoJdbc.inserir`). Valida campos obrigatórios, CPF, e-mail, tamanhos e senha (mínimo de 8 caracteres, gravada com `HashSenha`); recusa CPF, e-mail e login repetidos. |
+| RF02 | Editar administradores | ✅ | `PainelAdministradores` → `AdministradorService.editar` → `AdministradorDaoJdbc.atualizar`. Cada administrador edita só os próprios dados (nome, CPF, e-mail e login); a `Sessao` e o cabeçalho da `TelaPrincipal` são atualizados na hora. A troca de senha não tem tela (`AdministradorDao.atualizarSenha` está pronto). |
+| RF03 | Excluir administradores | ✅ | `PainelAdministradores` → `AdministradorService.excluir` → `AdministradorDaoJdbc.excluir`. Não permite excluir a própria conta nem quem já registrou estadias (`fk_estadia_admin_*`). |
+| RF04 | Listar administradores | ✅ | Tabela do `PainelAdministradores` → `AdministradorService.listarTodos` → `AdministradorDaoJdbc.listarTodos`. O service devolve cópias sem o hash da senha. |
 | RF05 | Cadastrar donos | 🟡 ⏳ | `DonoDao.inserir` pronto; CPF validado com `ValidadorCpf`. Falta a tela. |
 | RF06 | Editar donos | 🟡 ⏳ | `atualizar` pronto. Falta a tela. |
 | RF07 | Excluir donos | 🟡 ⏳ | `excluir` pronto; bloqueado se o dono tem veículos (`fk_veiculo_dono`). Falta a tela. |
@@ -94,7 +95,7 @@ ficaram com os outros membros da equipe, sobre os DAOs prontos (ver [SETUP-EQUIP
 
 ## Testes
 
-145 testes automatizados (JUnit 5): unitários (validadores, hash, tarifa, serviços com
+166 testes automatizados (JUnit 5): unitários (validadores, hash, tarifa, serviços com
 dados em memória, tema) e de integração com MySQL real no banco `sge_test` (DAOs,
 transações, restrições do schema e concorrência na lotação). O CI do GitHub Actions roda
 tudo com Java 17 e um MySQL 8.4 temporário.

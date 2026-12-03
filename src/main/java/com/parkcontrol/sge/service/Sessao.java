@@ -20,6 +20,16 @@ public class Sessao {
                 autenticado.getEmail(), autenticado.getLogin(), null);
     }
 
+    /**
+     * Atualiza os dados do administrador logado depois que ele edita o próprio cadastro.
+     * Não faz nada se a sessão foi encerrada ou trocada enquanto os dados eram gravados.
+     */
+    synchronized void atualizar(Administrador editado) {
+        if (administrador != null && administrador.getId().equals(editado.getId())) {
+            iniciar(editado);
+        }
+    }
+
     public synchronized void encerrar() {
         administrador = null;
     }
