@@ -7,7 +7,6 @@ import com.parkcontrol.sge.service.Sessao;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -34,6 +33,8 @@ public class PainelAdministradores extends JPanel {
 
     private final JButton botaoEditar;
     private final JButton botaoExcluir;
+    private final JButton botaoCadastrar;
+    private boolean operacaoEmAndamento;
 
     public PainelAdministradores(
             AdministradorService administradorService,
@@ -64,6 +65,7 @@ public class PainelAdministradores extends JPanel {
 
         botaoEditar = Tema.criarBotaoSecundario("Editar meus dados");
         botaoExcluir = Tema.criarBotaoSecundario("Excluir administrador");
+        botaoCadastrar = Tema.criarBotaoPrimario("Cadastrar administrador");
 
         add(montarTopo(), BorderLayout.NORTH);
         add(montarTabela(), BorderLayout.CENTER);
@@ -84,9 +86,6 @@ public class PainelAdministradores extends JPanel {
         textos.add(Tema.criarTituloPagina("Administradores"));
         textos.add(Tema.criarTextoSecundario(
                 "Gerencie os administradores cadastrados no sistema."));
-
-        JButton botaoCadastrar =
-                Tema.criarBotaoPrimario("Cadastrar administrador");
 
         botaoCadastrar.addActionListener(e -> cadastrarAdministrador());
 
@@ -186,6 +185,15 @@ public class PainelAdministradores extends JPanel {
 
     private void atualizarEstadoBotoes() {
 
+        if (operacaoEmAndamento) {
+            botaoCadastrar.setEnabled(false);
+            botaoEditar.setEnabled(false);
+            botaoExcluir.setEnabled(false);
+            return;
+        }
+
+        botaoCadastrar.setEnabled(true);
+
         Administrador selecionado = administradorSelecionado();
 
         if (selecionado == null) {
@@ -252,14 +260,20 @@ public class PainelAdministradores extends JPanel {
 
         Arrays.fill(confirmacao, '\0');
 
+        String nomeValor = nome.getText();
+        String cpfValor = cpf.getText();
+        String emailValor = email.getText();
+        String loginValor = login.getText();
+        iniciarOperacao();
+
         ExecutorUi.executar(
                 this,
                 () -> {
                     long id = administradorService.cadastrar(
-                            nome.getText(),
-                            cpf.getText(),
-                            email.getText(),
-                            login.getText(),
+                            nomeValor,
+                            cpfValor,
+                            emailValor,
+                            loginValor,
                             senhaDigitada
                     );
                     return id;
@@ -272,7 +286,9 @@ public class PainelAdministradores extends JPanel {
                             JOptionPane.INFORMATION_MESSAGE
                     );
                     carregarAdministradores();
-                }
+                },
+                erro -> ExecutorUi.mostrarErro(this, erro),
+                this::finalizarOperacao
         );
     }
 
@@ -308,15 +324,21 @@ public class PainelAdministradores extends JPanel {
             return;
         }
 
+        String nomeValor = nome.getText();
+        String cpfValor = cpf.getText();
+        String emailValor = email.getText();
+        String loginValor = login.getText();
+        iniciarOperacao();
+
         ExecutorUi.executar(
                 this,
                 () -> {
                     administradorService.editar(
                             admin.getId(),
-                            nome.getText(),
-                            cpf.getText(),
-                            email.getText(),
-                            login.getText()
+                            nomeValor,
+                            cpfValor,
+                            emailValor,
+                            loginValor
                     );
                     return null;
                 },
@@ -328,7 +350,9 @@ public class PainelAdministradores extends JPanel {
                             JOptionPane.INFORMATION_MESSAGE
                     );
                     carregarAdministradores();
-                }
+                },
+                erro -> ExecutorUi.mostrarErro(this, erro),
+                this::finalizarOperacao
         );
     }
 
@@ -353,6 +377,8 @@ public class PainelAdministradores extends JPanel {
             return;
         }
 
+        iniciarOperacao();
+
         ExecutorUi.executar(
                 this,
                 () -> {
@@ -367,8 +393,20 @@ public class PainelAdministradores extends JPanel {
                             JOptionPane.INFORMATION_MESSAGE
                     );
                     carregarAdministradores();
-                }
+                },
+                erro -> ExecutorUi.mostrarErro(this, erro),
+                this::finalizarOperacao
         );
+    }
+
+    private void iniciarOperacao() {
+        operacaoEmAndamento = true;
+        atualizarEstadoBotoes();
+    }
+
+    private void finalizarOperacao() {
+        operacaoEmAndamento = false;
+        atualizarEstadoBotoes();
     }
 
     private void adicionarCampo(

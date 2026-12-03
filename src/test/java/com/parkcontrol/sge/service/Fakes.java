@@ -6,6 +6,7 @@ import com.parkcontrol.sge.dao.EstadiaDao;
 import com.parkcontrol.sge.dao.GerenciadorTransacao;
 import com.parkcontrol.sge.dao.TrabalhoBanco;
 import com.parkcontrol.sge.dao.VeiculoDao;
+import com.parkcontrol.sge.dao.ViolacaoIntegridadeException;
 import com.parkcontrol.sge.model.Administrador;
 import com.parkcontrol.sge.model.Configuracao;
 import com.parkcontrol.sge.model.Estadia;
@@ -70,10 +71,15 @@ final class Fakes {
 
 static final class AdministradorDaoFake implements AdministradorDao {
     final Map<Long, Administrador> dados = new LinkedHashMap<>();
+    ViolacaoIntegridadeException violacaoNaInsercao;
+    ViolacaoIntegridadeException violacaoNaAtualizacao;
     private long proximoId = 1;
 
     @Override
     public Administrador inserir(Connection c, Administrador a) {
+        if (violacaoNaInsercao != null) {
+            throw violacaoNaInsercao;
+        }
         a.setId(proximoId++);
         dados.put(a.getId(), a);
         return a;
@@ -112,6 +118,9 @@ static final class AdministradorDaoFake implements AdministradorDao {
 
     @Override
     public boolean atualizar(Connection c, Administrador a) {
+        if (violacaoNaAtualizacao != null) {
+            throw violacaoNaAtualizacao;
+        }
         if (!dados.containsKey(a.getId())) {
             return false;
         }
