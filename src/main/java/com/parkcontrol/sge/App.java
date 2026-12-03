@@ -114,12 +114,12 @@ public final class App {
         Sessao sessao = new Sessao();
         AutenticacaoService autenticacao = new AutenticacaoService(transacao, new AdministradorDaoJdbc(), sessao);
        MovimentacaoService movimentacao = new MovimentacaoService(
-        transacao,
-        new VeiculoDaoJdbc(),
-        new EstadiaDaoJdbc(),
-        new ConfiguracaoDaoJdbc(),
-        sessao
-        );
+            transacao,
+            new VeiculoDaoJdbc(),
+            new EstadiaDaoJdbc(),
+            new ConfiguracaoDaoJdbc(),
+            sessao
+            );
 
         AdministradorService administrador = new AdministradorService(
                 transacao,

@@ -68,7 +68,6 @@ final class Fakes {
         @Override public Instant instant() { return agora; }
     }
 
-    
 static final class AdministradorDaoFake implements AdministradorDao {
     final Map<Long, Administrador> dados = new LinkedHashMap<>();
     private long proximoId = 1;

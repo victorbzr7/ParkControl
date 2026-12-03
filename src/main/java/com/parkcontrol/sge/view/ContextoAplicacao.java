@@ -20,8 +20,10 @@ public final class ContextoAplicacao {
     private final MovimentacaoService movimentacao;
     private final AdministradorService administrador;
 
-    public ContextoAplicacao(GerenciadorTransacao transacao, Sessao sessao, AutenticacaoService autenticacao,
-                             MovimentacaoService movimentacao,AdministradorService administrador) {
+    public ContextoAplicacao(GerenciadorTransacao transacao, Sessao sessao,
+                             AutenticacaoService autenticacao,
+                             MovimentacaoService movimentacao,
+                             AdministradorService administrador) {
         this.transacao = transacao;
         this.sessao = sessao;
         this.autenticacao = autenticacao;
