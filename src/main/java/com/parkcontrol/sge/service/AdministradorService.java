@@ -148,10 +148,11 @@ public class AdministradorService {
     }
 
     private static String validarCpf(String cpf) {
-        if (!ValidadorCpf.isValido(cpf)) {
+        String valor = textoObrigatorio(cpf);
+        if (!ValidadorCpf.isValido(valor)) {
             throw new RegraNegocioException("Informe um CPF válido.");
         }
-        return ValidadorCpf.normalizar(cpf);
+        return ValidadorCpf.normalizar(valor);
     }
 
     private static String validarEmail(String email) {
