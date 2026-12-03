@@ -29,6 +29,7 @@ public class PainelAdministradores extends JPanel {
 
     private final transient AdministradorService administradorService;
     private final transient Sessao sessao;
+    private final transient Runnable aoEditarProprio;
 
     private final JTable tabela;
     private final DefaultTableModel modelo;
@@ -38,14 +39,17 @@ public class PainelAdministradores extends JPanel {
     private final JButton botaoCadastrar;
     private boolean operacaoEmAndamento;
 
+    /** @param aoEditarProprio chamado na thread da interface quando o administrador logado altera os próprios dados */
     public PainelAdministradores(
             AdministradorService administradorService,
-            Sessao sessao) {
+            Sessao sessao,
+            Runnable aoEditarProprio) {
 
         super(new BorderLayout(0, 16));
 
         this.administradorService = administradorService;
         this.sessao = sessao;
+        this.aoEditarProprio = aoEditarProprio;
 
         setBackground(Tema.FUNDO);
         setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
@@ -337,6 +341,7 @@ public class PainelAdministradores extends JPanel {
                     return null;
                 },
                 resultado -> {
+                    aoEditarProprio.run();
                     JOptionPane.showMessageDialog(
                             this,
                             "Dados atualizados com sucesso!",

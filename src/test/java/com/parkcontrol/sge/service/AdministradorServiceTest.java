@@ -1,5 +1,8 @@
 package com.parkcontrol.sge.service;
 
+import com.parkcontrol.sge.dao.GerenciadorTransacao;
+import com.parkcontrol.sge.dao.PersistenciaException;
+import com.parkcontrol.sge.dao.TrabalhoBanco;
 import com.parkcontrol.sge.dao.ViolacaoIntegridadeException;
 import com.parkcontrol.sge.model.Administrador;
 import com.parkcontrol.sge.util.HashSenha;
@@ -76,6 +79,51 @@ class AdministradorServiceTest {
         assertEquals("Ryan Atualizado", atualizado.getNome());
         assertEquals("novo@email.com", atualizado.getEmail());
         assertEquals("52998224725", atualizado.getCpf());
+    }
+
+    @Test
+    void edicaoDosPropriosDadosAtualizaASessaoSemOHash() {
+        service.editar(admin.getId(), "Ryan Atualizado", "52998224725", "novo@email.com", "ryan.novo");
+        Administrador logado = sessao.exigirAdministrador();
+        assertEquals(admin.getId(), logado.getId());
+        assertEquals("Ryan Atualizado", logado.getNome());
+        assertEquals("novo@email.com", logado.getEmail());
+        assertEquals("ryan.novo", logado.getLogin());
+        assertNull(logado.getSenhaHash());
+        assertEquals("hash-antigo", administradorDao.dados.get(admin.getId()).getSenhaHash());
+    }
+
+    @Test
+    void sessaoNaoMudaSeOCommitFalhar() {
+        GerenciadorTransacao commitFalha = new GerenciadorTransacao() {
+            @Override
+            public <T> T emTransacao(TrabalhoBanco<T> trabalho) {
+                trabalho.executar(null);
+                throw new PersistenciaException("falha no commit");
+            }
+
+            @Override
+            public <T> T semTransacao(TrabalhoBanco<T> trabalho) {
+                return trabalho.executar(null);
+            }
+        };
+        AdministradorService comFalha = new AdministradorService(commitFalha, administradorDao, sessao);
+        assertThrows(PersistenciaException.class, () -> comFalha.editar(admin.getId(), "Ryan Atualizado",
+                "52998224725", "novo@email.com", "ryan.novo"));
+        assertEquals("Ryan Teles", sessao.exigirAdministrador().getNome());
+        assertEquals("ryan", sessao.exigirAdministrador().getLogin());
+    }
+
+    @Test
+    void sessaoEncerradaOuTrocadaNaoERestauradaPelaEdicao() {
+        sessao.encerrar();
+        sessao.atualizar(admin);
+        assertFalse(sessao.isAutenticado());
+
+        Administrador ana = new Administrador(99L, "Ana", "11144477735", "ana@email.com", "ana", "hash");
+        sessao.iniciar(ana);
+        sessao.atualizar(admin);
+        assertEquals("ana", sessao.exigirAdministrador().getLogin());
     }
 
     @Test
