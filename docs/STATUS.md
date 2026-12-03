@@ -1,6 +1,6 @@
 # Status dos requisitos — ParkControl SGE
 
-Situação da branch `feature/migracao-java-mysql` em relação à especificação
+Situação da branch `main` em relação à especificação
 [Estacionamento_SGE_4.pdf](Estacionamento_SGE_4.pdf) (fonte única dos requisitos).
 
 Legenda: ✅ atendido · 🟡 parcial (o que falta está descrito) · ⏳ com a equipe (fora do escopo desta migração) · ➖ não se aplica

@@ -7,8 +7,9 @@ Siga o [guia de setup da equipe](docs/SETUP-EQUIPE.md): JDK 17, MySQL 8.4,
 
 ## Fluxo de trabalho
 
-1. Crie a sua branch a partir de `feature/migracao-java-mysql` (enquanto a migração não
-   for integrada à `main`), com um nome descritivo, como `feature/crud-donos`.
+1. Crie a sua branch a partir da `main` atualizada (`git checkout main`, `git pull`,
+   `git checkout -b crud-dono`), com um nome que descreva a sua parte. Nunca trabalhe
+   direto na `main`.
 2. Desenvolva uma funcionalidade por vez, ligada a um requisito da especificação
    (RF/RN/RNF); atualize o [docs/STATUS.md](docs/STATUS.md) quando concluir.
 3. Siga as camadas: a tela (`view/`) chama o serviço (`service/`), que chama o DAO
@@ -16,9 +17,13 @@ Siga o [guia de setup da equipe](docs/SETUP-EQUIPE.md): JDK 17, MySQL 8.4,
 4. Use a classe `view/Tema` para cores, fontes e componentes; não use cores soltas.
 5. Adicione testes ao mudar regras de negócio ou DAOs. Testes de integração estendem
    `BancoTesteBase` e usam somente o banco `sge_test`.
-6. Rode `.\mvnw.cmd test` antes de abrir o pull request.
-7. Abra o pull request contra a branch de onde você partiu, descrevendo o que mudou e
-   como validar.
+6. Antes de abrir o pull request, rode `git pull origin main` na sua branch, resolva os
+   conflitos e rode `.\mvnw.cmd test`.
+7. Abra o pull request contra a `main`, descrevendo o que mudou e como validar. O merge
+   exige o CI "Java 17 + MySQL 8.4" verde e a aprovação do Vitor.
+
+As demais regras estão em
+[Regras de Git da equipe](docs/SETUP-EQUIPE.md#8-regras-de-git-da-equipe).
 
 ## Cuidados
 
