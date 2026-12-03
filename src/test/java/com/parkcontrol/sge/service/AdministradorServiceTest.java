@@ -2,6 +2,7 @@ package com.parkcontrol.sge.service;
 
 import com.parkcontrol.sge.dao.ViolacaoIntegridadeException;
 import com.parkcontrol.sge.model.Administrador;
+import com.parkcontrol.sge.util.HashSenha;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -30,11 +31,12 @@ class AdministradorServiceTest {
     @Test
     void cadastraAdministradorComSenhaHash() {
         char[] senha = "Senha123".toCharArray();
+        char[] senhaOriginal = senha.clone(); // o service apaga o array recebido
         long id = service.cadastrar("Ana Silva", "11144477735", "ana@email.com", "ana", senha);
         Administrador cadastrado = administradorDao.dados.get(id);
         assertNotNull(cadastrado);
         assertEquals("Ana Silva", cadastrado.getNome());
-        assertNotEquals("Senha123", cadastrado.getSenhaHash());
+        assertTrue(HashSenha.verificar(senhaOriginal, cadastrado.getSenhaHash()));
         assertTrue(transacao.transacoes > 0);
     }
 
