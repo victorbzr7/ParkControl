@@ -81,7 +81,12 @@ public class TelaPrincipal extends JFrame {
         // EQUIPE: módulos de cadastro (RF01-RF12). Substitua cada item desabilitado
         // por item(..., () -> abrirModulo("chave", () -> new SeuPainel(contexto))).
         JMenu cadastros = menu("Cadastros", KeyEvent.VK_C);
-        cadastros.add(emDesenvolvimento("Administradores"));
+        cadastros.add(item("Administradores", KeyEvent.VK_A, null,
+                () -> abrirModulo("administradores", "Administradores",
+                        () -> new PainelAdministradores(
+                                contexto.getAdministrador(),
+                                contexto.getSessao()
+                       ))));
         cadastros.add(emDesenvolvimento("Donos de veículos"));
         cadastros.add(emDesenvolvimento("Veículos"));
         barra.add(cadastros);
@@ -131,7 +136,7 @@ public class TelaPrincipal extends JFrame {
         card.setBorder(new EmptyBorder(28, 36, 28, 36));
         card.add(Tema.criarTitulo("Bem-vindo ao ParkControl"), BorderLayout.NORTH);
         card.add(Tema.criarTextoSecundario("<html>Use o menu <b>Movimentação</b> (Ctrl+M) para registrar entradas e saídas."
-                + "<br>Cadastros e relatórios estão em desenvolvimento.</html>"), BorderLayout.CENTER);
+                + "<br>O módulo de administradores já está disponível.</html>"), BorderLayout.CENTER);
         inicio.add(card);
         return inicio;
     }
