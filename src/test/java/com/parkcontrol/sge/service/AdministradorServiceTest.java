@@ -5,6 +5,7 @@ import com.parkcontrol.sge.model.Administrador;
 import com.parkcontrol.sge.util.HashSenha;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -140,6 +141,28 @@ class AdministradorServiceTest {
     void rejeitaSenhaComMenosDeOitoCaracteres() {
         assertThrows(RegraNegocioException.class, () -> service.cadastrar("Ana", "11144477735",
                 "ana@email.com", "ana", "1234567".toCharArray()));
+    }
+
+    @Test
+    void rejeitaCampoObrigatorioVazioOuNuloNoCadastro() {
+        for (String vazio : new String[]{null, "", "   "}) {
+            assertCampoObrigatorio(() -> cadastrar(vazio, "11144477735", "ana@email.com", "ana", "Senha123"));
+            assertCampoObrigatorio(() -> cadastrar("Ana", vazio, "ana@email.com", "ana", "Senha123"));
+            assertCampoObrigatorio(() -> cadastrar("Ana", "11144477735", vazio, "ana", "Senha123"));
+            assertCampoObrigatorio(() -> cadastrar("Ana", "11144477735", "ana@email.com", vazio, "Senha123"));
+        }
+        assertCampoObrigatorio(() -> cadastrar("Ana", "11144477735", "ana@email.com", "ana", null));
+        assertCampoObrigatorio(() -> cadastrar("Ana", "11144477735", "ana@email.com", "ana", ""));
+        assertEquals(1, administradorDao.dados.size());
+    }
+
+    private void cadastrar(String nome, String cpf, String email, String login, String senha) {
+        service.cadastrar(nome, cpf, email, login, senha == null ? null : senha.toCharArray());
+    }
+
+    private static void assertCampoObrigatorio(Executable operacao) {
+        RegraNegocioException ex = assertThrows(RegraNegocioException.class, operacao);
+        assertEquals("Preencha todos os campos.", ex.getMessage());
     }
 
     @Test
