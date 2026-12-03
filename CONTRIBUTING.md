@@ -30,7 +30,9 @@ As demais regras estão em
 - **Nunca commite `config/db.properties`** nem qualquer senha. O arquivo já está no
   `.gitignore`; confira com `git status` antes de cada commit.
 - Use apenas dados fictícios (o `ValidadorCpf.gerar()` cria CPFs válidos para testes).
-- Não adicione dependências sem combinar com a equipe. Hoje são só mysql-connector-j,
-  FlatLaf e JUnit 5.
+- Não adicione dependências sem aprovação. As permitidas são mysql-connector-j, FlatLaf,
+  JUnit 5 e, **só no módulo de relatórios (RF18–RF20)**, iText Core 9.8.1 (`com.itextpdf`).
+  O iText usa a licença [AGPL v3](https://www.gnu.org/licenses/agpl-3.0.html), que exige
+  manter o código-fonte do projeto disponível; este repositório é público.
 - Mudanças no `sql/schema.sql` precisam ser combinadas: elas exigem recriar os bancos
   (`setup-db.ps1 -Recriar`) em todas as máquinas.
