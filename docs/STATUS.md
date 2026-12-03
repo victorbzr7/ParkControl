@@ -1,6 +1,6 @@
 # Status dos requisitos — ParkControl SGE
 
-Situação da branch `feature/migracao-java-mysql` em relação à especificação
+Situação da branch `main` em relação à especificação
 [Estacionamento_SGE_4.pdf](Estacionamento_SGE_4.pdf) (fonte única dos requisitos).
 
 Legenda: ✅ atendido · 🟡 parcial (o que falta está descrito) · ⏳ com a equipe (fora do escopo desta migração) · ➖ não se aplica
@@ -31,7 +31,7 @@ ficaram com os outros membros da equipe, sobre os DAOs prontos (ver [SETUP-EQUIP
 | RF15 | Calcular tempo de permanência | ✅ | `CalculadoraTarifa`; gravado em `estadia.tempo_total_min`. A lista mostra a permanência em andamento. |
 | RF16 | Calcular valor a pagar (opcional) | ✅ | Toda hora iniciada é cobrada, mínimo 1 h: R$ 10,00 a primeira + R$ 5,00 cada adicional, sem tolerância. Valores na tabela `configuracao`; gravado em `estadia.valor_cobrado`. |
 | RF17 | Listar veículos estacionados | ✅ | Tabela com ticket, placa, veículo, cor, dono, entrada, permanência e valor parcial; atualiza a cada 30 s e com F5. Cards de capacidade, ocupadas e livres. |
-| RF18 | Gerar relatórios em PDF | ⏳ | Equipe. O schema já tem índices em `entrada` e `saida` para consultas por período. A biblioteca de PDF (iText ou JasperReports) ainda precisa ser aprovada: hoje as dependências permitidas são só mysql-connector-j, FlatLaf e JUnit 5. |
+| RF18 | Gerar relatórios em PDF | ⏳ | Equipe. O schema já tem índices em `entrada` e `saida` para consultas por período. Biblioteca de PDF aprovada: iText Core 9.8.1 (`com.itextpdf`, licença AGPL v3), só para o módulo de relatórios (RF18–RF20). Ainda não está no `pom.xml`; entra junto com o módulo. |
 | RF19 | Conteúdo do relatório (estacionados por período, tempo médio, receita) | ⏳ | Equipe. Os dados existem em `estadia` (`entrada`, `saida`, `tempo_total_min`, `valor_cobrado`). |
 | RF20 | Exportar relatórios | ⏳ | Equipe (menu Relatórios já reservado, marcado como "em desenvolvimento"). |
 
@@ -76,7 +76,7 @@ ficaram com os outros membros da equipe, sobre os DAOs prontos (ver [SETUP-EQUIP
 | Administrador, Dono, Veículo, Estadia com os atributos da especificação | ✅ | `sql/schema.sql` e `model/`. |
 | Dono (1)–(N) Veículo, Veículo (1)–(N) Estadia | ✅ | `fk_veiculo_dono`, `fk_estadia_veiculo`. |
 | Integração com MySQL | ✅ | mysql-connector-j. |
-| Biblioteca de PDF (iText/JasperReports) | ⏳ | Com os relatórios (equipe); depende de aprovação da dependência. |
+| Biblioteca de PDF (iText/JasperReports) | ⏳ | iText Core 9.8.1 (AGPL v3) aprovado, só para os relatórios; será adicionado com o módulo (equipe). |
 | Arquitetura em camadas (View, Service, DAO) | ✅ | `view/` → `service/` → `dao/` (interfaces) → `dao/jdbc/`. |
 
 ## Além da especificação

@@ -1,7 +1,7 @@
 # Setup da equipe — ParkControl SGE (Java + MySQL)
 
 Guia rápido para quem vai desenvolver os CRUDs e os relatórios sobre a base da
-branch `feature/migracao-java-mysql`. Requisitos: [Estacionamento_SGE_4.pdf](Estacionamento_SGE_4.pdf).
+branch `main`. Requisitos: [Estacionamento_SGE_4.pdf](Estacionamento_SGE_4.pdf).
 O que já está pronto e o que falta, por requisito: [STATUS.md](STATUS.md).
 
 ## 1. Pré-requisitos
@@ -14,16 +14,22 @@ O que já está pronto e o que falta, por requisito: [STATUS.md](STATUS.md).
 
 ## 2. Branch de trabalho
 
-Cada pessoa cria **a própria branch a partir de `feature/migracao-java-mysql`**:
+Cada pessoa cria **a própria branch a partir da `main`** atualizada:
 
 ```powershell
-git fetch origin
-git switch feature/migracao-java-mysql
+git checkout main
 git pull
-git switch -c feature/crud-donos   # use um nome que descreva a sua parte
+git checkout -b crud-dono   # use um nome que descreva a sua parte
 ```
 
-Abra o pull request da sua branch **contra `feature/migracao-java-mysql`**, não contra a `main`.
+Abra o pull request da sua branch **contra a `main`**. A `main` é protegida: o merge exige
+o CI "Java 17 + MySQL 8.4" verde e uma aprovação.
+
+**Todo PR precisa da aprovação do Vitor (`@victorbzr7`)**, mesmo que outro colega já tenha
+aprovado. O arquivo `.github/CODEOWNERS` aponta essa conta como responsável por todo o repositório,
+e o GitHub pede a revisão automaticamente quando o PR é aberto.
+
+Antes de abrir o PR, veja as [regras de Git da equipe](#8-regras-de-git-da-equipe).
 
 ## 3. Banco de dados
 
@@ -65,7 +71,9 @@ Testes de integração novos devem estender `BancoTesteBase`
 banco e oferece fábricas de dados (`donoSalvo()`, `veiculoSalvo()`, ...).
 
 O GitHub Actions (`.github/workflows/tests.yml`) roda os mesmos testes, com um MySQL 8.4
-temporário, a cada push nas branches `feature/**` e em pull requests.
+temporário, em todo pull request contra a `main` e a cada push na `main` e nas branches
+`feature/**`. Em branches com outro nome (ex.: `crud-dono`), o CI só roda depois que o PR
+é aberto.
 
 ## 5. Rodar a aplicação
 
@@ -131,7 +139,7 @@ Pacote base: `src/main/java/com/parkcontrol/sge/`
 | Erros do banco | `dao/PersistenciaException`, `dao/ViolacaoIntegridadeException` | Ver seção 7 |
 | Validador de CPF | `util/ValidadorCpf` | `isValido`, `normalizar` (11 dígitos para gravar), `formatar`, `gerar` |
 | Validador de placa | `util/ValidadorPlaca` | `isValida`, `normalizar` (`abc-1d23` → `ABC1D23`) |
-| Hash de senha | `util/HashSenha` | Ao cadastrar admin: `admin.setSenhaHash(HashSenha.gerar(campoSenha.getPassword()))`; para trocar: `administradorDao.atualizarSenha(c, id, HashSenha.gerar(...))` |
+| Hash de senha | `util/HashSenha` | No service, ao cadastrar admin: `admin.setSenhaHash(HashSenha.gerar(senha))`; para trocar: `administradorDao.atualizarSenha(c, id, HashSenha.gerar(senha))` |
 | Visual (cores, fontes, cards, botões) | `view/Tema` | Única fonte de cores e fontes das telas; usa o FlatLaf (`com.formdev:flatlaf`) |
 | Admin logado | `service/Sessao` | Instância única criada na inicialização e passada às telas: `sessao.exigirAdministrador()` devolve o admin logado (sem o hash) ou lança `RegraNegocioException` se ninguém estiver logado |
 
@@ -160,14 +168,59 @@ List<Dono> donos = tx.semTransacao(c -> donoDao.listarTodos(c));
 - **Duplicados** (tipo `DUPLICADO`): `uk_administrador_cpf`, `uk_administrador_email`,
   `uk_administrador_login`, `uk_dono_cpf`, `uk_veiculo_placa`.
 
-Para mostrar a mensagem certa na tela:
+Converta a violação em `RegraNegocioException` **no service**; o `ExecutorUi` mostra a
+mensagem na tela:
 
 ```java
 try {
     tx.emTransacao(c -> donoDao.excluir(c, id));
 } catch (ViolacaoIntegridadeException e) {
     if (e.isRestricao("fk_veiculo_dono")) {
-        // "Este dono possui veículos cadastrados e não pode ser excluído."
+        throw new RegraNegocioException(
+                "Este dono possui veículos cadastrados e não pode ser excluído.", e);
     }
+    throw e; // outra violação: não esconda o erro
 }
 ```
+
+## 8. Regras de Git da equipe
+
+- **Nunca trabalhe direto na `main`**: todo trabalho vai em uma branch própria (seção 2).
+- **Antes de abrir o PR**, na sua branch, traga a `main`, resolva os conflitos e rode os testes:
+  ```powershell
+  git pull origin main
+  .\mvnw.cmd test
+  ```
+- **Na `TelaPrincipal`, mexa só na linha do seu item de menu** (seção 5), para não
+  conflitar com os módulos dos colegas.
+- **Não altere `sql/schema.sql` nem `sql/seed.sql` sem avisar a equipe.**
+- **Nunca commite `config/db.properties`**: confira com `git status` antes de cada commit.
+
+## 9. Padrões para os CRUDs
+
+Todos os cadastros seguem o mesmo critério:
+
+- **CPF**: valide com `ValidadorCpf.isValido` e grave o resultado de `ValidadorCpf.normalizar`
+  (nessa ordem: `normalizar` lança `IllegalArgumentException` se o CPF for inválido).
+- **E-mail**: aplique `trim()` e valide um formato simples (`texto@texto.texto`).
+- **Tamanhos**: respeite os limites do `sql/schema.sql` e valide **no service**, não só na
+  tela: nome 100, e-mail 150, login 50, telefone 20, modelo e marca 60, cor 30.
+- **Duplicidade**: trate a `ViolacaoIntegridadeException` do tipo `DUPLICADO` pelo nome da
+  constraint (ex.: `e.isRestricao("uk_dono_cpf")`) e converta em `RegraNegocioException` com
+  mensagem amigável (ex.: "Já existe um dono com este CPF."). Os nomes estão na seção 7.
+- **Exclusão bloqueada por FK** (tipo `REGISTRO_EM_USO`): também vira `RegraNegocioException`
+  com mensagem amigável, como no exemplo da seção 7.
+- **Senha de administrador**: mínimo de 8 caracteres, validada no service e gravada com
+  `HashSenha.gerar`.
+- **Na tela**: leia os campos (`getText()`, `getPassword()`, seleção da tabela) **antes** do
+  `ExecutorUi.executar`, nunca dentro da tarefa, que roda fora da thread da interface.
+  Desabilite os botões durante a operação e reabilite no `aoFinal`, que roda com ou sem erro:
+  ```java
+  String placa = campoPlaca.getText();
+  habilitarOperacoes(false);
+  ExecutorUi.executar(this, () -> movimentacao.registrarEntrada(placa),
+          this::sucesso, this::falhou, this::reabilitar);
+  ```
+  Modelo completo: `PainelMovimentacao`.
+- **Objetos devolvidos pelo DAO**: nunca os altere só para esconder dados (ex.: apagar o hash
+  da senha). Devolva uma cópia sem o dado, como faz `Sessao.iniciar`.
